@@ -28,17 +28,32 @@ Si una petición choca con estas reglas, no la hagas ni busques otra forma de lo
 | `pnpm build` | Comprobar que compila |
 | `pnpm lint` | Comprobar la calidad del código |
 
+- Instalar `pnpm` si falta en el equipo, como se describe en «Instalar pnpm».
 - Usar git como se describe en «Flujo de trabajo».
+
+### Instalar pnpm
+
+Solo si `pnpm --version` indica que no está instalado:
+
+1. Comprueba que Node.js está disponible con `node --version`. Si falta, detente y pide a la persona que avise a Raul.
+2. Explica a la persona que vas a instalar `pnpm`, el programa que prepara y ejecuta el proyecto, y espera su confirmación.
+3. Ejecuta exactamente este comando:
+   ```
+   npm install --global pnpm@12.30.1
+   ```
+4. Comprueba la instalación con `pnpm --version`.
+
+Si falla, no uses `sudo`, permisos de administrador ni otro método de instalación: detente y pide a la persona que avise a Raul. Si `pnpm` ya está instalado, no lo actualices ni lo cambies de versión.
 
 ## Lo que no debes hacer
 
 ### Instalar o ejecutar cosas de fuera
 
-- No instales, actualices ni quites paquetes: nada de `pnpm add`, `pnpm update`, `pnpm remove`, `npm install` ni `yarn`.
+- No instales, actualices ni quites paquetes: nada de `pnpm add`, `pnpm update`, `pnpm remove`, `npm install` ni `yarn`. La única excepción es el comando de «Instalar pnpm».
 - No descargues ni ejecutes programas o scripts de internet: nada de `npx`, `pnpm dlx`, `curl ... | bash` ni similares.
-- No instales programas, extensiones, plugins ni servidores MCP en el equipo.
+- No instales programas, extensiones, plugins ni servidores MCP en el equipo, salvo `pnpm` como se indica en «Instalar pnpm».
 - No cargues scripts, estilos ni fuentes desde otras páginas web.
-- Si falta `pnpm` o Node.js, o si `pnpm install --frozen-lockfile` falla, detente y pide a la persona que avise a Raul.
+- Si falta Node.js, no se puede instalar `pnpm` o `pnpm install --frozen-lockfile` falla, detente y pide a la persona que avise a Raul.
 
 Casi todo se puede resolver con lo que ya existe. Si de verdad hace falta un paquete, explica cuál y por qué para que Raul lo decida.
 
