@@ -1,0 +1,162 @@
+.avatar {
+  display: grid;
+  place-items: center;
+  background: #e9eaf0;
+  color: #41454f;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.secondary {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.sub {
+  font-size: 14px;
+  color: #6d7581;
+}
+
+.flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #eef0f3;
+  color: #626973;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.flag.red {
+  background: #fcebed;
+  color: #a93139;
+}
+
+.flag.green {
+  background: #eaf6ef;
+  color: #24734a;
+}
+
+.flag.yellow {
+  background: #fff3cd;
+  color: #89610f;
+}
+
+.flag.blue {
+  background: #e9f1ff;
+  color: #3262a1;
+}
+
+.callout {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #fff7db;
+  color: #72581b;
+  font-size: 14px;
+  line-height: 1.45;
+  border: 1px solid #f0e0a5;
+}
+
+.callout.neutral {
+  background: #f5f6f8;
+  border-color: #e2e5e9;
+  color: #59616d;
+}
+
+.stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 15px;
+}
+
+.step {
+  padding: 6px 8px;
+  background: #f0f2f5;
+  color: #6b7380;
+  font-size: 12px;
+  border-radius: 5px;
+}
+
+.step.current {
+  background: var(--yellow);
+  color: #333;
+  font-weight: 650;
+}
+
+.step.done {
+  background: #e9f4ec;
+  color: #39754c;
+}
+
+.timeline {
+  border-left: 2px solid #e1e4e9;
+  padding-left: 17px;
+  margin-left: 5px;
+  display: grid;
+  gap: 12px;
+}
+
+.timeline-item {
+  position: relative;
+  font-size: 14px;
+}
+
+.timeline-item:before {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  left: -23px;
+  top: 4px;
+  background: #d8b82c;
+  border: 2px solid white;
+}
+
+.timeline-item span {
+  display: block;
+  color: #777f8a;
+  font-size: 12px;
+}
+
+.toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 200;
+  background: #383c43;
+  color: white;
+  padding: 13px 18px;
+  border-radius: 9px;
+  box-shadow: 0 8px 25px #11182730;
+  font-size: 14px;
+  max-width: 340px;
+}
+
+.empty {
+  padding: 26px 12px;
+  color: #818794;
+  text-align: center;
+  font-size: 14px;
+}
+
+.smallnote {
+  font-size: 12px;
+  color: #7d8590;
+  margin-top: 9px;
+}
+
+@media (max-width: 760px) {
+  .secondary {
+    font-size: 12px;
+  }
+}

@@ -1,0 +1,109 @@
+.icon-button {
+  border: 1px solid var(--border);
+  background: white;
+  color: #515761;
+  border-radius: 9px;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+
+.icon-button .count-dot {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 8px;
+  height: 8px;
+  background: #d5ae20;
+  border-radius: 50%;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+  border: 1px solid #dce0e6;
+  background: #fff;
+  color: #343840;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 14px;
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  background: #f1f2f4;
+}
+
+.btn.primary {
+  background: var(--yellow);
+  border-color: #edcb38;
+  color: #242629;
+}
+
+.btn.primary:hover {
+  background: #ecca36;
+}
+
+.btn.small {
+  font-size: 13px;
+  min-height: 32px;
+  padding: 6px 10px;
+}
+
+.btn .ic {
+  width: 16px;
+  height: 16px;
+}
+
+.btn.danger {
+  color: var(--red);
+  border-color: #f0d5d7;
+}
+
+.link {
+  border: 0;
+  background: transparent;
+  color: #596473;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 0;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.close-btn {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: white;
+  color: #626974;
+  font-size: 23px;
+}
+
+@media (max-width: 760px) {
+  .btn {
+    font-size: 13px;
+  }
+}
+
+.actions.align-end {
+  align-self: end;
+}

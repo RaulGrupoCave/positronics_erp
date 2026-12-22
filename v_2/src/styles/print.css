@@ -1,0 +1,40 @@
+.print-area {
+  display: none;
+}
+
+@media print {
+  body > *:not(.print-area) {
+    display: none !important;
+  }
+
+  .print-area {
+    display: block !important;
+  }
+
+  .print-document {
+    padding: 24px;
+  }
+
+  .print-area table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .print-area td,
+  .print-area th {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: light;
+    background: #fff;
+    color: #25282e;
+  }
+
+  .print-area {
+    background: #fff !important;
+    color: #25282e !important;
+  }
+}

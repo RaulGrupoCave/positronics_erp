@@ -1,0 +1,54 @@
+import { useErp } from '../../context/ErpContext'
+import { viewTitle } from '../../data/navigation'
+import { notificationCount } from '../../services/requirements'
+import { todayLong } from '../../utils/dates'
+import { Icon } from '../ui'
+
+export function Header() {
+  const { db, view, theme, toggleTheme, navigate, sidebarOpen, setSidebarOpen } = useErp()
+  const isDark = theme === 'dark'
+  const themeLabel = isDark ? 'Modo claro' : 'Modo oscuro'
+
+  return (
+    <header className="header">
+      <div className="crumb">
+        <button
+          type="button"
+          className="icon-button mobile-menu"
+          aria-label="Abrir menú"
+          onClick={() => setSidebarOpen(!sidebarOpen)}
+        >
+          <Icon name="menu" />
+        </button>
+        <span className="mobile-hide">POSI ERP /</span>
+        <strong>{viewTitle(view)}</strong>
+      </div>
+      <div className="head-actions">
+        <span className="date">{todayLong()}</span>
+        <span className="demo">Datos de demostración · almacenamiento local</span>
+        <button
+          type="button"
+          className="theme-toggle"
+          title={themeLabel}
+          aria-label={themeLabel}
+          onClick={toggleTheme}
+        >
+          <Icon name={isDark ? 'sun' : 'moon'} />
+          <span>{themeLabel}</span>
+        </button>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Notificaciones"
+          onClick={() => navigate('inbox')}
+        >
+          <Icon name="bell" />
+          {notificationCount(db) > 0 && <span className="count-dot" />}
+        </button>
+        <div className="avatar" title="Coordinación General">
+          CC
+        </div>
+      </div>
+    </header>
+  )
+}

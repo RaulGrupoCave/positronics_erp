@@ -1,0 +1,171 @@
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 11px;
+  min-width: 190px;
+  flex: 1;
+  max-width: 350px;
+}
+
+.search input {
+  border: 0;
+  background: transparent;
+  width: 100%;
+  padding: 11px 0;
+  font-size: 14px;
+  outline: none;
+}
+
+.search .ic {
+  color: var(--muted);
+  width: 17px;
+  height: 17px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field label,
+.field > span {
+  font-size: 14px;
+  font-weight: 600;
+  color: #525962;
+}
+
+.field input,
+.field select,
+.field textarea,
+.filters select {
+  border: 1px solid #dce0e6;
+  background: #fff;
+  color: #333740;
+  border-radius: 8px;
+  padding: 10px 11px;
+  min-width: 0;
+  width: 100%;
+  font-size: 14px;
+}
+
+.field input,
+.field select,
+.filters select {
+  min-height: 40px;
+}
+
+.filters select {
+  width: auto;
+  max-width: 230px;
+}
+
+.field textarea {
+  resize: vertical;
+  min-height: 86px;
+}
+
+.formgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.wide {
+  grid-column: 1/-1;
+}
+
+@media (max-width: 760px) {
+  .field input,
+  .field select,
+  .field textarea {
+    font-size: 16px;
+  }
+
+  .formgrid {
+    grid-template-columns: 1fr;
+  }
+
+  .filters select {
+    max-width: 100%;
+  }
+
+  .search {
+    max-width: none;
+  }
+}
+
+.filter-label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.filter-label > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.filter-label select {
+  width: auto;
+  max-width: 225px;
+  min-width: 105px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.filters .filter-label {
+  align-self: flex-end;
+}
+
+@media (max-width: 1120px) {
+  .filter-label select {
+    max-width: 100%;
+    width: 100%;
+  }
+}
+
+.filters:has(.filter-label) {
+  align-items: flex-end;
+}
+
+.filters:has(.filter-label) .search {
+  min-height: 40px;
+}
+
+.check-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.message-box {
+  width: 100%;
+  min-height: 150px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--ink);
+}

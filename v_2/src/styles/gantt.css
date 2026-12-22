@@ -1,0 +1,160 @@
+.gantt-legend {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 11px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.gantt-legend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.gantt-legend i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.legend-actual,
+.gantt-bar.actual {
+  background: #929aa7;
+}
+
+.legend-planned,
+.gantt-bar.planned {
+  background: #f0cf45;
+}
+
+.legend-target {
+  background: #b98a18;
+  transform: rotate(45deg);
+  border-radius: 1px !important;
+  width: 9px !important;
+  height: 9px !important;
+}
+
+.gantt-scroll {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.gantt-inner {
+  min-width: 880px;
+}
+
+.gantt-grid {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  min-height: 59px;
+  border-bottom: 1px solid var(--border);
+}
+
+.gantt-grid:last-child {
+  border-bottom: 0;
+}
+
+.gantt-label {
+  padding: 10px 12px;
+  border: 0;
+  border-right: 1px solid var(--border);
+  color: var(--ink);
+  background: var(--white);
+  text-align: left;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  position: sticky;
+  left: 0;
+  z-index: 2;
+}
+
+.gantt-label strong {
+  font-size: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.gantt-label span {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+.gantt-link:hover {
+  background: #f6f7f9;
+}
+
+.gantt-dates {
+  display: grid;
+  grid-template-columns: repeat(var(--gantt-days), 1fr);
+  position: relative;
+  background: #f4f5f7;
+}
+
+.gantt-dates > span:not(.today-marker) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+  border-left: 1px solid #e5e8ec;
+}
+
+.gantt-dates .today-tick {
+  color: #ad8614 !important;
+  font-weight: 750;
+}
+
+.gantt-track {
+  position: relative;
+  background: repeating-linear-gradient(to right, transparent 0, transparent calc(100% / var(--gantt-days) - 1px), var(--border) calc(100% / var(--gantt-days) - 1px), var(--border) calc(100% / var(--gantt-days)));
+}
+
+.gantt-bar {
+  position: absolute;
+  top: 20px;
+  height: 17px;
+  border-radius: 4px;
+  z-index: 1;
+}
+
+.gantt-target {
+  position: absolute;
+  top: 23px;
+  transform: translateX(-50%) rotate(45deg);
+  width: 10px;
+  height: 10px;
+  background: #b98a18;
+  border: 1px solid var(--white);
+  z-index: 3;
+}
+
+.today-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1.5px dashed #bc9b2c;
+  pointer-events: none;
+  z-index: 2;
+}
+
+@media (max-width: 760px) {
+  .gantt-grid {
+    grid-template-columns: 165px minmax(0, 1fr);
+  }
+
+  .gantt-inner {
+    min-width: 720px;
+  }
+}

@@ -1,0 +1,56 @@
+import { PERSONAL_GROUP } from '../data/navigation'
+import { createSeed } from '../data/seed'
+import type { CrmViewMode, Database, Theme } from '../types'
+
+export const DB_KEY = 'posi-erp-v1-2026'
+const THEME_KEY = 'posi-erp-theme-v1'
+const GROUPS_KEY = 'posi-erp-nav-v3'
+const CRM_VIEW_KEY = 'posi-erp-crm-view-v3'
+
+function read(key: string): string | null {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function write(key: string, value: string): boolean {
+  try {
+    localStorage.setItem(key, value)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function parse<T>(raw: string | null): T | null {
+  if (!raw) return null
+  try {
+    return JSON.parse(raw) as T
+  } catch {
+    return null
+  }
+}
+
+export const parseDatabase = (raw: string | null) => parse<Database>(raw)
+export const loadDatabase = (): Database => parseDatabase(read(DB_KEY)) ?? createSeed()
+export const saveDatabase = (db: Database) => write(DB_KEY, JSON.stringify(db))
+
+export const loadTheme = (): Theme => (read(THEME_KEY) === 'dark' ? 'dark' : 'light')
+export const saveTheme = (theme: Theme) => write(THEME_KEY, theme)
+
+export function loadCrmView(): CrmViewMode {
+  const value = read(CRM_VIEW_KEY)
+  return value === 'table' || value === 'gantt' || value === 'calendar' ? value : 'kanban'
+}
+export const saveCrmView = (view: CrmViewMode) => write(CRM_VIEW_KEY, view)
+
+/** Grupos abiertos del menú: el personal y, como máximo, un departamento. */
+export function loadOpenGroups(): string[] {
+  const saved = parse<unknown>(read(GROUPS_KEY))
+  if (!Array.isArray(saved)) return [PERSONAL_GROUP]
+  const names = saved.filter((g): g is string => typeof g === 'string')
+  return [...names.filter((g) => g === PERSONAL_GROUP), ...names.filter((g) => g !== PERSONAL_GROUP).slice(-1)]
+}
+export const saveOpenGroups = (groups: string[]) => write(GROUPS_KEY, JSON.stringify(groups))

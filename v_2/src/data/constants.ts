@@ -1,0 +1,89 @@
+export const departments = ['Coordinación General', 'Comercial', 'Marketing', 'Operaciones', 'Financiero', 'Tecnología']
+
+export const salesReps = ['Carla', 'Héctor', 'Luis', 'Lorena']
+export const channels = ['Corporativo', 'Online', 'Catálogo']
+export const UNASSIGNED = 'Sin asignar'
+
+interface SaleStage {
+  name: string
+  role: string
+}
+
+/** Las 14 etapas del flujo maestro de ventas y el área responsable de cada una. */
+const saleStages: SaleStage[] = [
+  { name: 'Prospección', role: 'Comercial' },
+  { name: 'Visitas y reuniones', role: 'Comercial' },
+  { name: 'Cotización', role: 'Comercial' },
+  { name: 'Orden de compra', role: 'Comercial' },
+  { name: 'Validación de compra', role: 'Compras' },
+  { name: 'Órdenes de pedido', role: 'Compras' },
+  { name: 'Facturación de compra', role: 'Compras' },
+  { name: 'Facturación de venta', role: 'Financiero' },
+  { name: 'Orden de despacho', role: 'Bodega' },
+  { name: 'Seguimiento logístico', role: 'Bodega' },
+  { name: 'Confirmación de entrega', role: 'Bodega' },
+  { name: 'Posventa', role: 'Comercial' },
+  { name: 'Liquidación y pago', role: 'Financiero' },
+  { name: 'Cierre de operación', role: 'Financiero' },
+]
+
+export const stages = saleStages.map((s) => s.name)
+export const stageRoles = saleStages.map((s) => s.role)
+
+/** Posiciones de etapa con reglas propias. */
+export const SALE_STAGE = {
+  prospect: 0,
+  quote: 2,
+  order: 3,
+  supplierOrders: 5,
+  purchaseInvoice: 6,
+  saleInvoice: 7,
+  dispatch: 8,
+  delivery: 10,
+  settlement: 12,
+  closed: 13,
+} as const
+
+export const reqStages = [
+  'Solicitud',
+  'Aprobación',
+  'Asignación',
+  'Ejecución',
+  'Revisión',
+  'Aprobación final',
+  'Entrega y cierre',
+]
+
+export const REQ_STAGE = {
+  approval: 1,
+  assignment: 2,
+  execution: 3,
+  review: 4,
+  finalApproval: 5,
+  delivered: 6,
+} as const
+
+export interface TeamMember {
+  name: string
+  department: string
+  role: string
+}
+
+export const team: TeamMember[] = [
+  { name: 'Carla', department: 'Comercial', role: 'Asesora corporativa' },
+  { name: 'Héctor', department: 'Comercial', role: 'Asesor corporativo' },
+  { name: 'Luis', department: 'Comercial', role: 'Asesor corporativo' },
+  { name: 'Lorena', department: 'Comercial', role: 'Asesora digital' },
+  { name: 'Diseñador 1', department: 'Marketing', role: 'Diseño multimedia' },
+  { name: 'Diseñador 2', department: 'Marketing', role: 'Diseño multimedia' },
+  { name: 'Creadora de contenido', department: 'Marketing', role: 'Contenido' },
+  { name: 'Social Media Manager', department: 'Marketing', role: 'Social media' },
+  { name: 'Compras', department: 'Operaciones', role: 'Abastecimiento' },
+  { name: 'Bodega', department: 'Operaciones', role: 'Distribución' },
+  { name: 'Financiero', department: 'Financiero', role: 'Control financiero' },
+  { name: 'Desarrollador', department: 'Tecnología', role: 'Desarrollo digital' },
+  { name: 'Especialista Ecommerce', department: 'Tecnología', role: 'Ecommerce' },
+  { name: 'Soporte TI', department: 'Tecnología', role: 'Perfil propuesto' },
+]
+
+export const ownerOptions = [UNASSIGNED, ...team.map((m) => m.name)]

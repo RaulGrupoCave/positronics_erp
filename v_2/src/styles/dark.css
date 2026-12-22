@@ -1,0 +1,234 @@
+html[data-theme="dark"] {
+  color-scheme: dark;
+  color: #ebedf0;
+  background: #292d33;
+  --bg: #292d33;
+  --white: #353940;
+  --sidebar: #30343b;
+  --ink: #ebedf0;
+  --muted: #b4bcc6;
+  --border: #50555e;
+  --yellow-light: #504727;
+  --red: #ff9298;
+  --green: #8bd9ad;
+  --blue: #a1c6ff;
+  --amber: #f1cc70;
+}
+
+html[data-theme="dark"] .header,
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .drawer,
+html[data-theme="dark"] .modal {
+  background: var(--white);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .btn,
+html[data-theme="dark"] .icon-button,
+html[data-theme="dark"] .close-btn,
+html[data-theme="dark"] .search {
+  background: #3e434b;
+  border-color: var(--border);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .btn:hover,
+html[data-theme="dark"] .icon-button:hover,
+html[data-theme="dark"] .close-btn:hover,
+html[data-theme="dark"] .theme-toggle:hover {
+  background: #484e57;
+}
+
+html[data-theme="dark"] .btn.primary {
+  background: var(--yellow);
+  border-color: #e6c43a;
+  color: #292b2e;
+}
+
+html[data-theme="dark"] .btn.primary:hover {
+  background: #e9c838;
+}
+
+html[data-theme="dark"] .btn.danger {
+  color: var(--red);
+  border-color: #785052;
+}
+
+html[data-theme="dark"] .crumb strong,
+html[data-theme="dark"] .field label,
+html[data-theme="dark"] .field > span {
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .head-actions .date,
+html[data-theme="dark"] .sub,
+html[data-theme="dark"] .metric-label,
+html[data-theme="dark"] .metric-detail,
+html[data-theme="dark"] .table .subcell,
+html[data-theme="dark"] .smallnote,
+html[data-theme="dark"] .empty,
+html[data-theme="dark"] .timeline-item span,
+html[data-theme="dark"] .kv span,
+html[data-theme="dark"] .mini-stat span,
+html[data-theme="dark"] .date-card span {
+  color: var(--muted);
+}
+
+html[data-theme="dark"] .demo,
+html[data-theme="dark"] .metric-icon,
+html[data-theme="dark"] .mini-stat,
+html[data-theme="dark"] .kv,
+html[data-theme="dark"] .date-card {
+  background: #40454d;
+  color: #d7dce3;
+}
+
+html[data-theme="dark"] .table th {
+  background: #41464e;
+  color: #cbd1d8;
+  border-color: var(--border);
+}
+
+html[data-theme="dark"] .table td,
+html[data-theme="dark"] .rowline {
+  border-color: var(--border);
+}
+
+html[data-theme="dark"] .field input,
+html[data-theme="dark"] .field select,
+html[data-theme="dark"] .field textarea,
+html[data-theme="dark"] .filters select {
+  background: #3d424a;
+  color: var(--ink);
+  border-color: var(--border);
+}
+
+html[data-theme="dark"] .search input {
+  color: var(--ink);
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #aab2bd;
+}
+
+html[data-theme="dark"] .link {
+  color: #f0d773;
+}
+
+html[data-theme="dark"] .avatar {
+  background: #515660;
+  color: #e9eaed;
+}
+
+html[data-theme="dark"] .bartrack {
+  background: #50555e;
+}
+
+html[data-theme="dark"] .step,
+html[data-theme="dark"] .flag {
+  background: #494f58;
+  color: #d8dde4;
+}
+
+html[data-theme="dark"] .step.current {
+  background: var(--yellow);
+  color: #292b2e;
+}
+
+html[data-theme="dark"] .step.done,
+html[data-theme="dark"] .flag.green {
+  background: #345447;
+  color: #a3e2bb;
+}
+
+html[data-theme="dark"] .flag.red {
+  background: #5c3c42;
+  color: #ffb0b4;
+}
+
+html[data-theme="dark"] .flag.yellow {
+  background: #574a2b;
+  color: #f4da8b;
+}
+
+html[data-theme="dark"] .flag.blue {
+  background: #374c67;
+  color: #b8d7ff;
+}
+
+html[data-theme="dark"] .callout {
+  background: #4e442b;
+  border-color: #796639;
+  color: #f2de98;
+}
+
+html[data-theme="dark"] .callout.neutral {
+  background: #3e444d;
+  border-color: var(--border);
+  color: #d2d8e0;
+}
+
+html[data-theme="dark"] .timeline {
+  border-color: #5c626b;
+}
+
+html[data-theme="dark"] .timeline-item:before {
+  border-color: var(--white);
+}
+
+html[data-theme="dark"] .drawer-backdrop,
+html[data-theme="dark"] .modal-backdrop {
+  background: #171a20a6;
+}
+
+html[data-theme="dark"] .toast {
+  background: #4a5059;
+  color: #f5f6f8;
+}
+
+html[data-theme="dark"] .view-tabs {
+  background: #292d33;
+}
+
+html[data-theme="dark"] .view-tab {
+  color: #c7cdd5;
+}
+
+html[data-theme="dark"] .view-tab.on .ic {
+  color: var(--yellow);
+}
+
+html[data-theme="dark"] .kanban-column,
+html[data-theme="dark"] .gantt-dates,
+html[data-theme="dark"] .calendar-weekday,
+html[data-theme="dark"] .calendar-cell.outside {
+  background: #2d3138;
+}
+
+html[data-theme="dark"] .board-count {
+  background: #484e57;
+  color: #d6dbe2;
+}
+
+html[data-theme="dark"] .gantt-dates > span:not(.today-marker) {
+  border-color: var(--border);
+}
+
+html[data-theme="dark"] .gantt-link:hover {
+  background: #41464e;
+}
+
+html[data-theme="dark"] .gantt-dates .today-tick {
+  color: var(--yellow) !important;
+}
+
+html[data-theme="dark"] .calendar-event {
+  background: #51472c;
+  color: #f4dfa3;
+  border-color: #756237;
+}
+
+html[data-theme="dark"] .filter-label select {
+  background: #3d424a;
+}

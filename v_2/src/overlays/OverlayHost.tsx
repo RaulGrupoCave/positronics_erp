@@ -1,0 +1,48 @@
+import { useErp } from '../context/ErpContext'
+import type { Overlay } from '../types'
+import { CampaignPanel } from './CampaignPanel'
+import { ImportModal } from './ImportModal'
+import { PostDetailPanel } from './PostDetailPanel'
+import { PostNewPanel } from './PostNewPanel'
+import { ProductPanel } from './ProductPanel'
+import { ProviderPackagePanel } from './ProviderPackagePanel'
+import { ReqDetailPanel } from './ReqDetailPanel'
+import { ReqNewPanel } from './ReqNewPanel'
+import { SaleDetailPanel } from './SaleDetailPanel'
+import { SaleNewPanel } from './SaleNewPanel'
+import { SupplierPanel } from './SupplierPanel'
+import { SupplierRequestPanel } from './SupplierRequestPanel'
+
+function renderOverlay(overlay: Overlay) {
+  switch (overlay.type) {
+    case 'req-new':
+      return <ReqNewPanel />
+    case 'req-detail':
+      return <ReqDetailPanel id={overlay.id} />
+    case 'product':
+      return <ProductPanel id={overlay.id} />
+    case 'import':
+      return <ImportModal />
+    case 'supplier':
+      return <SupplierPanel name={overlay.name} />
+    case 'supplier-request':
+      return <SupplierRequestPanel supplier={overlay.supplier} />
+    case 'provider-package':
+      return <ProviderPackagePanel id={overlay.id} />
+    case 'sale-new':
+      return <SaleNewPanel />
+    case 'sale-detail':
+      return <SaleDetailPanel id={overlay.id} />
+    case 'post-new':
+      return <PostNewPanel />
+    case 'post-detail':
+      return <PostDetailPanel id={overlay.id} />
+    case 'campaign':
+      return <CampaignPanel index={overlay.index} />
+  }
+}
+
+export function OverlayHost() {
+  const { overlay } = useErp()
+  return overlay && renderOverlay(overlay)
+}

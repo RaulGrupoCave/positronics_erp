@@ -1,0 +1,85 @@
+import type { SubmitEvent } from 'react'
+import { Button, Card, Field, PageTitle } from '../components/ui'
+import { useErp } from '../context/ErpContext'
+import { download } from '../utils/files'
+import { formValues } from '../utils/forms'
+
+export function SettingsPage() {
+  const { db, save, resetDatabase } = useErp()
+
+  const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const { days, threshold, margin } = formValues(e.currentTarget)
+    save((draft) => {
+      draft.settings = { days: Number(days), threshold: Number(threshold), margin: Number(margin) }
+    }, 'Parámetros guardados.')
+  }
+
+  const onReset = () => {
+    if (window.confirm('¿Restablecer los datos de demostración? Se perderán tus cambios locales.')) resetDatabase()
+  }
+
+  return (
+    <>
+      <PageTitle title="Configuraciones" subtitle="Parámetros de seguimiento y actualización" />
+      <Card title="Reglas de abastecimiento">
+        <form onSubmit={onSubmit}>
+          <div className="formgrid">
+            <Field
+              label="Ciclo de actualización (días)"
+              name="days"
+              type="number"
+              min="1"
+              required
+              defaultValue={db.settings.days}
+            />
+            <Field
+              label="Umbral de cambio relevante (%)"
+              name="threshold"
+              type="number"
+              min="0"
+              step="0.1"
+              required
+              defaultValue={db.settings.threshold}
+            />
+            <Field
+              label="Margen mínimo estimado (%)"
+              name="margin"
+              type="number"
+              min="0"
+              max="100"
+              step="0.1"
+              required
+              defaultValue={db.settings.margin}
+            />
+          </div>
+          <div className="actions gap">
+            <Button variant="primary" type="submit">
+              Guardar parámetros
+            </Button>
+          </div>
+        </form>
+      </Card>
+      <Card title="Estado de la plataforma" className="gap">
+        <p className="callout neutral">
+          Esta versión es un prototipo navegable con registros de ejemplo y almacenamiento local en el navegador.
+          Todavía no dispone de una base de datos compartida, autenticación por colaborador, envíos automáticos ni
+          integraciones reales. No introduzcas datos confidenciales de producción.
+        </p>
+        <div className="actions gap">
+          <Button
+            icon="download"
+            onClick={() =>
+              download('posi-erp-demo-respaldo.json', JSON.stringify(db, null, 2), 'application/json')
+            }
+          >
+            Exportar respaldo de demo
+          </Button>
+          <Button variant="danger" onClick={onReset}>
+            Restablecer datos de ejemplo
+          </Button>
+        </div>
+      </Card>
+    </>
+  )
+}

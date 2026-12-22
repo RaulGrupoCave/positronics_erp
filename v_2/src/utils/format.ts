@@ -1,0 +1,24 @@
+const currency = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 })
+const decimal = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 })
+
+export const money = (n: number) => currency.format(Number(n) || 0)
+export const num = (n: number) => decimal.format(Number(n) || 0)
+
+export const sum = <T>(items: T[], pick: (item: T) => number) => items.reduce((acc, item) => acc + pick(item), 0)
+
+export const unique = <T>(items: T[]) => [...new Set(items)]
+
+/** Normaliza texto para comparar sin tildes, mayúsculas ni símbolos. */
+export const normalize = (s: string) =>
+  String(s)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9 ]/g, '')
+    .trim()
+
+export const matches = (search: string, ...values: string[]) =>
+  !search || values.join(' ').toLowerCase().includes(search.toLowerCase())
+
+export const uid = (prefix: string) =>
+  `${prefix}-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`

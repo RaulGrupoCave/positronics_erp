@@ -1,0 +1,88 @@
+:root {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  color: #25282e;
+  background: #f4f5f7;
+  --yellow: #f4d342;
+  --yellow-light: #fff6d4;
+  --sidebar: #383c43;
+  --muted: #777f8a;
+  --border: #e2e5e9;
+  --white: #fff;
+  --bg: #f4f5f7;
+  --ink: #25282e;
+  --red: #bb3b42;
+  --green: #238155;
+  --blue: #366aab;
+  --amber: #94650c;
+  --radius: 12px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+a {
+  color: inherit;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #d7b020;
+  outline-offset: 2px;
+}
+
+h1 {
+  font-size: 29px;
+  line-height: 1.2;
+  margin: 0 0 5px;
+  letter-spacing: -.8px;
+  font-weight: 740;
+}
+
+h2 {
+  font-size: 18px;
+  line-height: 1.3;
+  margin: 0;
+  font-weight: 650;
+  letter-spacing: -.25px;
+}
+
+h3 {
+  font-size: 16px;
+  margin: 0;
+  font-weight: 650;
+}
+
+p {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  h1 {
+    font-size: 24px;
+  }
+}
