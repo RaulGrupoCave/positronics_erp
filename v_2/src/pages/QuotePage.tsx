@@ -28,7 +28,7 @@ import {
   quoteTotals,
   reviseError,
 } from "../services/quotes";
-import { UNASSIGNED_SUPPLIER } from "../services/priceList";
+import { hasPriceListUrl, UNASSIGNED_SUPPLIER } from "../services/priceList";
 import { newSaleRecords } from "../services/sales";
 import { canSeeCosts, needOwnSale, seesOnlyOwnSales } from "../services/permissions";
 import { assignableReps } from "../services/users";
@@ -115,7 +115,10 @@ export function QuotePage() {
 
   const unpriced = priceItems.filter((p) => p.price === null).length;
   const listStatus = [
+    !hasPriceListUrl &&
+      "Falta configurar la dirección de la lista de precios (VITE_PRICE_LIST_URL)",
     failed &&
+      hasPriceListUrl &&
       (list
         ? "No se pudo actualizar. Se usa la última lista guardada."
         : "No se pudo cargar la lista de precios. Revisa tu conexión e inténtalo de nuevo."),

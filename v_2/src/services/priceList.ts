@@ -3,9 +3,9 @@ import { parseNumber } from '../utils/csv'
 import { stamp } from '../utils/dates'
 import { normalize, round } from '../utils/format'
 
-/** Dirección de solo lectura: entrega el código, el producto y el precio contado de la hoja de Google Sheets. */
-const PRICE_LIST_URL =
-  'https://script.google.com/macros/s/AKfycbwMVcB_G5aTsVwELFQvRateg_opH5aSGTCo3IXTZvloZRpjIscYipBC7jSuPU32o-B6AA/exec'
+/** Dirección de solo lectura: entrega el código, el producto y el precio contado de la hoja. Se define en `.env`. */
+const PRICE_LIST_URL: string | undefined = import.meta.env.VITE_PRICE_LIST_URL
+export const hasPriceListUrl = !!PRICE_LIST_URL
 const TIMEOUT_MS = 30000
 const HEADERS = ['codigo', 'producto', 'precio contado']
 
@@ -41,6 +41,7 @@ export function parsePriceList(data: unknown): PriceList {
 }
 
 export async function fetchPriceList(signal: AbortSignal): Promise<PriceList> {
+  if (!PRICE_LIST_URL) throw new Error('Falta VITE_PRICE_LIST_URL en el archivo .env.')
   const response = await fetch(PRICE_LIST_URL, {
     credentials: 'omit',
     referrerPolicy: 'no-referrer',
