@@ -2,7 +2,7 @@ import { AGREEMENT_ACTIVE, APPROVED, PAYMENT_MODE, SALE_STAGE } from '../data/co
 import type { Agreement, CreditReview, Customer, Database, Finance, Sale } from '../types'
 import { iso, stamp } from '../utils/dates'
 import { round, sum } from '../utils/format'
-import { addLog, netPaid, saleBalance, saleCustomer } from './sales'
+import { addLog, CANCELLED_MESSAGE, netPaid, saleBalance, saleCustomer } from './sales'
 
 const CREDIT_MODES: string[] = [PAYMENT_MODE.credit, PAYMENT_MODE.agreement]
 
@@ -60,6 +60,7 @@ export const isAgreementValid = (a?: Agreement) => a?.status === AGREEMENT_ACTIV
 
 /** Motivo por el que no se pueden guardar las condiciones de la venta; vacío si son válidas. */
 export function financeError(db: Database, sale: Sale, finance: Finance): string {
+  if (sale.cancelled) return CANCELLED_MESSAGE
   const customer = saleCustomer(db, sale)
   if (!customer) return 'Primero vincula una ficha de cliente completa.'
   if (!finance.note) return 'Registra las condiciones y la evidencia de la autorización.'
@@ -102,6 +103,7 @@ export function applyFinance(sale: Sale, finance: Finance, customer?: Customer) 
  * `dispatch` añade el control de cobro previo al despacho.
  */
 export function financeGateError(db: Database, sale: Sale, dispatch = false): string {
+  if (sale.cancelled) return CANCELLED_MESSAGE
   const { mode, status, supply, accepted, validUntil, agreement, payer, due, advance = 0 } = sale.finance
   const customer = saleCustomer(db, sale)
   if (!customer) return 'Vincula una ficha de cliente completa.'

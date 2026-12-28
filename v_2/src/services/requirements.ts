@@ -2,6 +2,7 @@ import { REQ_STAGE } from '../data/constants'
 import type { Database, Requirement } from '../types'
 import { daysBetween, iso } from '../utils/dates'
 import { sum } from '../utils/format'
+import { isOverdue, pendingAdjustments } from './sales'
 
 export const isOpen = (r: Requirement) => r.stage < REQ_STAGE.delivered
 export const isLate = (r: Requirement) => isOpen(r) && !!r.due && r.due < iso()
@@ -37,4 +38,6 @@ export function reqStats(requests: Requirement[]): ReqStats {
 export const notificationCount = (db: Database) =>
   db.requests.filter(isLate).length +
   db.alerts.filter((a) => !a.read).length +
-  db.requests.filter(needsApproval).length
+  db.requests.filter(needsApproval).length +
+  db.sales.flatMap(pendingAdjustments).length +
+  db.sales.filter(isOverdue).length

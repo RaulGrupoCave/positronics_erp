@@ -2,7 +2,7 @@ import { Button, Card, Flag, PageTitle } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { stageRoles, UNASSIGNED } from '../data/constants'
 import { isLate, isOpen } from '../services/requirements'
-import { isClosed } from '../services/sales'
+import { isActive } from '../services/sales'
 import type { Database, Overlay } from '../types'
 import { monthShort } from '../utils/dates'
 
@@ -16,7 +16,7 @@ interface AgendaEvent {
 }
 
 function agenda(db: Database): AgendaEvent[] {
-  const openSales = db.sales.filter((s) => !isClosed(s))
+  const openSales = db.sales.filter((s) => isActive(s))
   const events: AgendaEvent[] = [
     ...db.requests.filter(isOpen).map((r) => ({
       date: r.due,

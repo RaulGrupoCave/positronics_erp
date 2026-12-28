@@ -357,6 +357,7 @@ export type ViewId =
   | 'links'
   | 'agreements'
   | 'after'
+  | 'commissions'
   | 'marketing'
   | 'cronopost'
   | 'campaigns'
@@ -373,6 +374,8 @@ export type ViewId =
   | 'payables'
   | 'treasury'
   | 'conciliation'
+  | 'adjustments'
+  | 'returns'
   | 'profit'
   | 'technology'
   | 'ecommerce'
@@ -432,6 +435,8 @@ export type Overlay =
   | { type: 'payment-link'; saleId: string }
   | { type: 'payment-form'; saleId: string }
   | { type: 'invoice-form'; saleId: string }
+  | { type: 'adjustment-form'; saleId: string }
+  | { type: 'adjustment-detail'; saleId: string; id: string }
   | { type: 'post-new' }
   | { type: 'post-detail'; id: string }
   | { type: 'campaign'; index?: number }

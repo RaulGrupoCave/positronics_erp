@@ -9,6 +9,7 @@ aporte.
 - A3 (crédito, convenios y condiciones financieras) terminada y aprobada el 2026-12-28.
 - A4 (cobros, enlaces, facturación y conciliación) terminada y aprobada el 2026-12-28.
 - A5 (reglas de avance entre etapas) terminada y aprobada el 2026-12-28.
+- A6 (ajustes, comisiones, alertas y textos) terminada y aprobada el 2026-12-28.
 
 ## Aprendizajes y errores a evitar
 - `main` muestra commits que no están en `dev`, pero son solo fusiones: no hay contenido que traer.
@@ -25,10 +26,11 @@ aporte.
 - Diferencia con la referencia: al reeditar una venta se calcula el cupo sin ella. La referencia suma su saldo al disponible y, si el cupo ya estaba excedido, permite aprobar de más.
 - Enlaces, cobros y facturación están en `services/payments.ts` (A4). La validación común es `financeGateError` (`services/finance.ts`); con `dispatch` añade el control de cobro previo al despacho.
 - Las reglas para salir de cada etapa están en `services/stages.ts` (A5): `stageBlock` mira la venta y `advanceError` añade lo del formulario. Un adjunto suelto en la etapa 8 no sustituye al comprobante de Facturación.
+- Los ajustes están en `services/adjustments.ts` (A6). No modifican el comprobante ni los cobros: el efecto sale de `netInvoice` y `netPaid`.
+- Diferencias con la referencia (A6): una venta cancelada no admite más operaciones ni cuenta como cotización activa o cartera vencida, y al confirmar un ajuste que cambia el saldo se revocan los enlaces pendientes.
 - Las referencias de cobro se comparan sin distinguir mayúsculas ni espacios sobrantes; la referencia sí las distingue.
 - El enlace a WhatsApp está permitido en `AGENTS.md` desde el 2026-12-28, pero sigue «Copiar mensaje» hasta que haya un número que conectar.
 - Los documentos automáticos guardan una copia y no se rehacen: si se revisa una venta que ya tenía «Orden de compra», esta conserva los importes anteriores, igual que en la referencia. Consultar si se corrige.
 
 ## Próximos pasos
-- Sigue A6 (ajustes, comisiones, alertas y textos).
-- Antes de A6, obtener la aprobación de Raul para los reembolsos simulados.
+- Sigue A7 (comprobación de igualdad). Incluir el recorrido en pantalla de notas de crédito y anulaciones.

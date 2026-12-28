@@ -3,7 +3,7 @@ import type { Customer, QuoteDraft, QuoteTotals, QuoteVersion, Sale, SaleLine } 
 import { iso, stamp } from '../utils/dates'
 import { money, round, sum } from '../utils/format'
 import { customerError } from './customers'
-import { addDoc, addLog, netPaid, revokePendingLinks, setCustomer } from './sales'
+import { addDoc, addLog, CANCELLED_MESSAGE, netPaid, revokePendingLinks, setCustomer } from './sales'
 
 export const QUOTE_ACCEPTED = 'Aceptada'
 export const quoteDecisions = [QUOTE_ACCEPTED, 'Solicitar cambios']
@@ -44,6 +44,7 @@ export function quoteError(customer: Customer | undefined, lines: SaleLine[], to
 
 /** Motivo por el que la operación ya no admite otra versión de su cotización. */
 export function reviseError(sale: Sale): string {
+  if (sale.cancelled) return CANCELLED_MESSAGE
   if (sale.stage > SALE_STAGE.purchaseCheck)
     return 'Solicita una corrección financiera para una operación posterior a compras.'
   if (netPaid(sale) > 0)
@@ -93,6 +94,7 @@ export function addQuoteVersion(sale: Sale, customer: Customer, draft: QuoteDraf
 
 /** Motivo por el que ya no se puede registrar la respuesta del cliente. */
 export function decisionError(sale: Sale): string {
+  if (sale.cancelled) return CANCELLED_MESSAGE
   if (!sale.versions.length || sale.stage > SALE_STAGE.purchaseCheck || sale.invoice)
     return 'Esta versión ya no está disponible para una decisión comercial.'
   if (sale.finance.validUntil && sale.finance.validUntil < iso()) return 'La cotización está vencida.'

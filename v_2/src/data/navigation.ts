@@ -39,6 +39,7 @@ export const navigation: NavGroup[] = [
       { id: 'links', label: 'Enlaces de pago', icon: 'credit' },
       { id: 'agreements', label: 'Convenios empresariales', icon: 'building' },
       { id: 'after', label: 'Posventa', icon: 'heart' },
+      { id: 'commissions', label: 'Metas y comisiones', icon: 'chart' },
     ],
   },
   {
@@ -63,13 +64,15 @@ export const navigation: NavGroup[] = [
   {
     name: 'FINANCIERO',
     items: [
-      { id: 'finance', label: 'Facturación', icon: 'receipt' },
+      { id: 'finance', label: 'Facturación electrónica', icon: 'receipt' },
       { id: 'credits', label: 'Créditos y cupos empresariales', icon: 'credit' },
       { id: 'financialApprovals', label: 'Aprobaciones financieras', icon: 'check' },
       { id: 'receivables', label: 'Cuentas por cobrar', icon: 'wallet' },
       { id: 'payables', label: 'Cuentas por pagar', icon: 'credit' },
       { id: 'treasury', label: 'Tesorería', icon: 'bank' },
       { id: 'conciliation', label: 'Conciliación de pagos', icon: 'wallet' },
+      { id: 'adjustments', label: 'Anulaciones y notas de crédito', icon: 'receipt' },
+      { id: 'returns', label: 'Devoluciones y reembolsos', icon: 'package' },
       { id: 'profit', label: 'Rentabilidad', icon: 'pie' },
     ],
   },

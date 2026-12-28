@@ -19,7 +19,7 @@ import {
 import { useErp } from '../context/ErpContext'
 import { SALE_STAGE, stageRoles, stages } from '../data/constants'
 import { quoteFromSale, quoteMailto, quoteMessage, reviseError } from '../services/quotes'
-import { addLog, isClosed, saleCustomer } from '../services/sales'
+import { addLog, isActive, saleCustomer } from '../services/sales'
 import { advanceError, advanceSale, stageBlock, stageFiles } from '../services/stages'
 import type { Sale, SaleDoc } from '../types'
 import { dateLabel, dateTimeLabel, iso } from '../utils/dates'
@@ -78,7 +78,7 @@ function DocumentAction({ sale, doc }: { sale: Sale; doc: SaleDoc }) {
 function QuoteSection({ sale }: { sale: Sale }) {
   const { db, setQuote, navigate, openOverlay, notify } = useErp()
   const version = sale.versions.at(-1)
-  const canRevise = sale.stage <= SALE_STAGE.purchaseCheck
+  const canRevise = !sale.cancelled && sale.stage <= SALE_STAGE.purchaseCheck
 
   const revise = () => {
     const customer = saleCustomer(db, sale)
@@ -242,13 +242,13 @@ export function SaleDetailPanel({ id }: { id: string }) {
   const sale = db.sales.find((s) => s.id === id)
   if (!sale) return null
   const customer = saleCustomer(db, sale)
-  const closed = isClosed(sale)
+  const active = isActive(sale)
 
   return (
     <Panel title={sale.client} subtitle={`${sale.id} · ${sale.channel} · ${sale.owner}`}>
       <Stepper steps={stages} current={sale.stage} />
       <div className="detail-grid">
-        <KeyValue label="Etapa actual" value={stages[sale.stage]} />
+        <KeyValue label="Etapa actual" value={sale.cancelled ? `Cancelada en ${stages[sale.stage]}` : stages[sale.stage]} />
         <KeyValue label="Responsable actual" value={stageRoles[sale.stage]} />
         <KeyValue label="Valor de venta" value={money(sale.amount)} />
         <KeyValue label="Cobrado" value={money(sale.paid)} />
@@ -269,7 +269,7 @@ export function SaleDetailPanel({ id }: { id: string }) {
       </PanelSection>
       <QuoteSection sale={sale} />
       <SaleFinanceSection sale={sale} />
-      {!closed && (
+      {active && (
         <PanelSection title="Planificación">
           <PlanForm sale={sale} />
         </PanelSection>
@@ -293,13 +293,15 @@ export function SaleDetailPanel({ id }: { id: string }) {
         ))}
         {!sale.docs.length && <p className="secondary">Aún no hay documentos.</p>}
       </PanelSection>
-      {closed ? (
-        <PanelSection>
-          <p className="callout neutral">Operación cerrada. El expediente se conserva.</p>
-        </PanelSection>
-      ) : (
+      {active ? (
         <PanelSection title="Acción de la etapa">
           <AdvanceForm sale={sale} />
+        </PanelSection>
+      ) : (
+        <PanelSection>
+          <p className="callout neutral">
+            Operación {sale.cancelled ? 'cancelada' : 'cerrada'}. El expediente se conserva.
+          </p>
         </PanelSection>
       )}
       <PanelSection title="Comunicaciones">

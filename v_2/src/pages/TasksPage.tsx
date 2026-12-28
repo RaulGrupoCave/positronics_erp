@@ -3,7 +3,7 @@ import { SaleTable } from '../components/shared/SaleTable'
 import { Card, PageTitle } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { isOpen } from '../services/requirements'
-import { isClosed } from '../services/sales'
+import { isActive } from '../services/sales'
 
 export function TasksPage() {
   const { db } = useErp()
@@ -16,7 +16,7 @@ export function TasksPage() {
         />
       </Card>
       <Card title="Ventas que requieren acción" className="gap">
-        <SaleTable sales={db.sales.filter((s) => !isClosed(s))} />
+        <SaleTable sales={db.sales.filter((s) => isActive(s))} />
       </Card>
     </>
   )

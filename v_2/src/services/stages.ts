@@ -3,7 +3,7 @@ import type { Attachment, Database, Sale } from '../types'
 import { stamp } from '../utils/dates'
 import { money, unique } from '../utils/format'
 import { creditAdvanceError, financeGateError } from './finance'
-import { addDoc, addLog, hasInvoice, hasPendingAdjustments, isClosed, saleBalance, saleCustomer } from './sales'
+import { addDoc, addLog, CANCELLED_MESSAGE, hasInvoice, isClosed, pendingAdjustments, saleBalance, saleCustomer } from './sales'
 
 interface StageFileRule {
   label: string
@@ -41,6 +41,7 @@ export interface AdvanceValues {
 /** Requisito que le falta a la venta para salir de su etapa, sin contar el formulario; vacío si no falta ninguno. */
 export function stageBlock(db: Database, sale: Sale): string {
   if (isClosed(sale)) return 'La operación ya está cerrada.'
+  if (sale.cancelled) return CANCELLED_MESSAGE
   if (!saleCustomer(db, sale)) return 'Vincula una ficha de cliente completa antes de avanzar.'
 
   switch (sale.stage) {
@@ -58,7 +59,7 @@ export function stageBlock(db: Database, sale: Sale): string {
     case SALE_STAGE.dispatch:
       return financeGateError(db, sale, true)
     case SALE_STAGE.settlement:
-      if (hasPendingAdjustments(sale)) return 'Hay ajustes pendientes de decisión. Resuélvelos antes de cerrar.'
+      if (pendingAdjustments(sale).length) return 'Hay ajustes pendientes de decisión. Resuélvelos antes de cerrar.'
       return saleBalance(sale) > 0
         ? `Saldo pendiente: ${money(saleBalance(sale))}. Regístralo en «Pagos, crédito y facturación» para cerrar.`
         : ''

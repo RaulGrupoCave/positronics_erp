@@ -36,6 +36,28 @@ export const LINK_PURPOSE = { balance: 'Total / saldo', advance: 'Anticipo', ins
 export const linkPurposes: string[] = Object.values(LINK_PURPOSE)
 export const paymentMethods = ['Transferencia', 'Kushki', 'Otro autorizado']
 
+export const ADJUSTMENT_TYPE = {
+  annulment: 'Anulación de factura',
+  totalCredit: 'Nota de crédito total',
+  partialCredit: 'Nota de crédito parcial',
+  productReturn: 'Devolución de productos',
+  refund: 'Reembolso',
+  reinvoice: 'Refacturación',
+  cancellation: 'Cancelación comercial antes de facturar',
+} as const
+export const adjustmentTypes: string[] = Object.values(ADJUSTMENT_TYPE)
+/** Ajustes que reducen el valor facturado. */
+export const INVOICE_CORRECTIONS: string[] = [
+  ADJUSTMENT_TYPE.annulment,
+  ADJUSTMENT_TYPE.totalCredit,
+  ADJUSTMENT_TYPE.partialCredit,
+]
+export const RETURN_TYPES: string[] = [ADJUSTMENT_TYPE.productReturn, ADJUSTMENT_TYPE.refund]
+
+export const ADJUSTMENT_REQUESTED = 'Solicitado'
+export const ADJUSTMENT_CONFIRMED = 'Confirmado (demo)'
+export const adjustmentDecisions = [ADJUSTMENT_CONFIRMED, 'Rechazado']
+
 export const AGREEMENT_ACTIVE = 'Activo'
 export const agreementTypes = ['Compra institucional', 'Beneficio colaboradores', 'Descuento de nómina']
 export const agreementStatuses = ['Borrador', AGREEMENT_ACTIVE, 'Suspendido']

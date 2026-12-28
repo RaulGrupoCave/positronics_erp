@@ -5,6 +5,7 @@ import type { Sale } from '../../types'
 import { fullDateLabel } from '../../utils/dates'
 import { money } from '../../utils/format'
 import { Button, DataTable, Flag, KeyValue, PanelSection } from '../ui'
+import { AdjustmentFlag } from './AdjustmentFlag'
 
 /** Condiciones, cobros, enlaces y factura de una venta dentro de su expediente. */
 export function SaleFinanceSection({ sale }: { sale: Sale }) {
@@ -33,10 +34,12 @@ export function SaleFinanceSection({ sale }: { sale: Sale }) {
         <KeyValue label="Aceptación del cliente" value={accepted ? 'Registrada (demo)' : 'Pendiente'} />
       </div>
       <div className="actions gap">
-        <Button variant="small" onClick={() => openOverlay({ type: 'finance-form', saleId })}>
-          Condiciones / aprobación
-        </Button>
-        {balance > 0 && (
+        {!sale.cancelled && (
+          <Button variant="small" onClick={() => openOverlay({ type: 'finance-form', saleId })}>
+            Condiciones / aprobación
+          </Button>
+        )}
+        {!sale.cancelled && balance > 0 && (
           <>
             <Button variant="small" onClick={() => openOverlay({ type: 'payment-link', saleId })}>
               Preparar enlace de pago
@@ -49,6 +52,11 @@ export function SaleFinanceSection({ sale }: { sale: Sale }) {
         <Button variant="small" onClick={() => openOverlay({ type: 'invoice-form', saleId })}>
           {hasInvoice(sale) ? 'Ver facturación' : 'Facturación'}
         </Button>
+        {!sale.cancelled && (
+          <Button variant="small" onClick={() => openOverlay({ type: 'adjustment-form', saleId })}>
+            Solicitar ajuste
+          </Button>
+        )}
       </div>
       {sale.links.length > 0 && (
         <div className="gap">
@@ -85,6 +93,24 @@ export function SaleFinanceSection({ sale }: { sale: Sale }) {
                 fullDateLabel(p.date),
                 money(p.amount),
                 <Flag color="green">{p.status}</Flag>,
+              ],
+            }))}
+          />
+        </div>
+      )}
+      {sale.adjustments.length > 0 && (
+        <div className="gap">
+          <DataTable
+            heads={['Ajuste', 'Importe', 'Estado', '']}
+            rows={sale.adjustments.map((a) => ({
+              key: a.id,
+              cells: [
+                a.type,
+                money(a.amount),
+                <AdjustmentFlag status={a.status} />,
+                <Button variant="small" onClick={() => openOverlay({ type: 'adjustment-detail', saleId, id: a.id })}>
+                  Revisar
+                </Button>,
               ],
             }))}
           />

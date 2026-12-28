@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react'
 import { useErp } from '../context/ErpContext'
 import type { ViewId } from '../types'
+import { AdjustmentsPage } from './AdjustmentsPage'
 import { AgreementsPage } from './AgreementsPage'
 import { ApprovalsPage } from './ApprovalsPage'
 import { BillingPage } from './BillingPage'
 import { CalendarPage } from './CalendarPage'
 import { CampaignsPage } from './CampaignsPage'
 import { CatalogUpdatesPage } from './CatalogUpdatesPage'
+import { CommissionsPage } from './CommissionsPage'
 import { CreditsPage } from './CreditsPage'
 import { CrmPage } from './CrmPage'
 import { CronopostPage } from './CronopostPage'
@@ -58,6 +60,7 @@ const pages: Record<ViewId, () => ReactNode> = {
       to={13}
     />
   ),
+  commissions: () => <CommissionsPage />,
   marketing: () => <RequirementsPage area="Marketing" />,
   cronopost: () => <CronopostPage />,
   campaigns: () => <CampaignsPage />,
@@ -95,6 +98,8 @@ const pages: Record<ViewId, () => ReactNode> = {
   payables: () => <FinancePage mode="payables" />,
   treasury: () => <FinancePage mode="treasury" />,
   conciliation: () => <BillingPage mode="conciliation" />,
+  adjustments: () => <AdjustmentsPage mode="adjustments" />,
+  returns: () => <AdjustmentsPage mode="returns" />,
   profit: () => <FinancePage mode="profit" />,
   technology: () => <RequirementsPage area="Tecnología" />,
   ecommerce: () => <EcommercePage />,

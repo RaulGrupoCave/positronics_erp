@@ -1,5 +1,7 @@
 import { useErp } from '../context/ErpContext'
 import type { Overlay } from '../types'
+import { AdjustmentDetailPanel } from './AdjustmentDetailPanel'
+import { AdjustmentFormPanel } from './AdjustmentFormPanel'
 import { AgreementFormPanel } from './AgreementFormPanel'
 import { CampaignPanel } from './CampaignPanel'
 import { CreditFormPanel } from './CreditFormPanel'
@@ -63,6 +65,10 @@ function renderOverlay(overlay: Overlay) {
       return <PaymentFormPanel saleId={overlay.saleId} />
     case 'invoice-form':
       return <InvoiceFormPanel saleId={overlay.saleId} />
+    case 'adjustment-form':
+      return <AdjustmentFormPanel saleId={overlay.saleId} />
+    case 'adjustment-detail':
+      return <AdjustmentDetailPanel saleId={overlay.saleId} id={overlay.id} />
     case 'post-new':
       return <PostNewPanel />
     case 'post-detail':

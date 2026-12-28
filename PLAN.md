@@ -23,7 +23,7 @@ Este documento permite que cualquier agente o persona continúe el desarrollo si
 | A3 | Crédito, convenios y condiciones financieras | Terminada | Persona: aprobada el 2026-12-28. Raul: aprobaciones simuladas, aprobadas el 2026-12-28 |
 | A4 | Cobros, enlaces, facturación y conciliación | Terminada | Persona: aprobada el 2026-12-28. Raul: pagos simulados, aprobados el 2026-12-28 |
 | A5 | Reglas de avance entre etapas | Terminada | Persona: aprobada el 2026-12-28 |
-| A6 | Ajustes, comisiones, alertas y textos | Pendiente | Raul: reembolsos simulados |
+| A6 | Ajustes, comisiones, alertas y textos | Terminada | Persona: aprobada el 2026-12-28. Raul: reembolsos simulados, aprobados el 2026-12-28 |
 | A7 | Comprobación de igualdad | Pendiente | Raul: publicación |
 | B | Mejoras de la demostración | No iniciar | Terminar la Parte A |
 | C | Producción | No iniciar | Diseño de Raul |
@@ -320,16 +320,16 @@ Al solicitar se piden tipo, importe no negativo y motivo. La decisión es «Conf
 | Refacturación | Existe factura y su valor neto ya es cero |
 | Cancelación comercial antes de facturar | Sin comprobante ni cobro neto. Marca `cancelled` y revoca enlaces |
 
-- [ ] «Anulaciones y notas de crédito» muestra todo salvo devoluciones y reembolsos, que van en su propia pantalla.
-- [ ] Un ajuste ya decidido no se vuelve a decidir. El comprobante y los cobros originales no se borran.
+- [x] «Anulaciones y notas de crédito» muestra todo salvo devoluciones y reembolsos, que van en su propia pantalla.
+- [x] Un ajuste ya decidido no se vuelve a decidir. El comprobante y los cobros originales no se borran.
 
 ### Resto
 
-- [ ] Metas y comisiones: por asesor, cotizaciones, confirmado, facturas de prueba y cobro neto. La política de comisiones sigue pendiente; no inventarla.
-- [ ] Dashboard: tarjeta «Control financiero» con fichas completas, enlaces pendientes, ajustes pendientes y cartera vencida. «Ventas cobradas» usa el cobro neto.
-- [ ] Bandeja: «Alertas financieras» con ajustes pendientes y cartera vencida; ambas suman al contador de avisos.
-- [ ] Integraciones: sustituir «Facturación electrónica» por «Ecuafact / SRI» y añadir «Kushki», ambas pendientes de conexión.
-- [ ] Renombrar «Facturación» como «Facturación electrónica».
+- [x] Metas y comisiones: por asesor, cotizaciones, confirmado, facturas de prueba y cobro neto. La política de comisiones sigue pendiente; no inventarla.
+- [x] Dashboard: tarjeta «Control financiero» con fichas completas, enlaces pendientes, ajustes pendientes y cartera vencida. «Ventas cobradas» usa el cobro neto.
+- [x] Bandeja: «Alertas financieras» con ajustes pendientes y cartera vencida; ambas suman al contador de avisos.
+- [x] Integraciones: sustituir «Facturación electrónica» por «Ecuafact / SRI» y añadir «Kushki», ambas pendientes de conexión.
+- [x] Renombrar «Facturación» como «Facturación electrónica».
 
 ## A7. Comprobación de igualdad
 
@@ -363,6 +363,7 @@ Para mantener la igualdad, **cópialos en la Parte A** y consulta después si se
 - «Bodega» y «Despachos» muestran las mismas operaciones.
 - La cédula y el RUC solo se validan por cantidad de dígitos.
 - Se puede ingresar una venta directamente como orden confirmada, sin cotización.
+- Tras anular por completo una factura, el comprobante sigue contando como adjunto y el saldo queda en cero: la venta puede despacharse y cerrarse sin otra factura. «Refacturación» solo deja constancia; no permite registrar un comprobante nuevo.
 
 ---
 
@@ -411,3 +412,4 @@ La fuente de los requisitos es «POSI ERP - Documento maestro de arquitectura y 
 | 2026-12-28 | A3 | Créditos y cupos, convenios, condiciones de la venta y aprobaciones financieras. Se adelantó de A5 una sola regla: al salir de Cotización con crédito aprobado se vuelve a comprobar el cupo | `pnpm build` y `pnpm lint`; en pantalla: validaciones de crédito, convenio y anticipo, dos ventas que superan el cupo, reedición sin contar el saldo dos veces, vencimiento propuesto; tema claro, oscuro y móvil | Nada; aprobada por la persona |
 | 2026-12-28 | A4 | Validación común, solicitudes de enlace, cobros simulados, facturación de prueba, pantallas «Enlaces de pago» y «Conciliación de pagos», y panel del expediente. Se adelantó de A5: para salir de Liquidación el saldo debe ser cero, y el comprobante registrado sustituye al adjunto de la etapa 8 | `pnpm build` y `pnpm lint`; reglas comprobadas una a una; en pantalla: venta de contado de la etapa 8 al cierre, referencia repetida, cobro de más, revocación, archivo grande o no válido y doble clic; tema claro, oscuro y móvil | Nada; aprobada por la persona |
 | 2026-12-28 | A5 | Reglas de avance reunidas en `services/stages.ts`, aviso en el expediente con lo que falta para avanzar y adjunto opcional en la etapa 8 | `pnpm build` y `pnpm lint`; reglas comprobadas una a una; en pantalla: venta de ejemplo de contado, de vincular la ficha en la etapa 6 al cierre, archivo grande y doble clic; tema claro en escritorio y oscuro en móvil | Nada; aprobada por la persona. Los recorridos completos con anticipo, crédito y convenio quedan para A7 |
+| 2026-12-28 | A6 | Ajustes con solicitud y decisión, pantallas «Anulaciones y notas de crédito», «Devoluciones y reembolsos» y «Metas y comisiones», control financiero en el dashboard, alertas en la bandeja y textos. Las ventas canceladas quedan bloqueadas y los ajustes que cambian el saldo revocan los enlaces pendientes | `pnpm build` y `pnpm lint`; 36 comprobaciones de reglas; en pantalla: reembolso rechazado y confirmado, importe de más, cancelación comercial, doble clic, 43 opciones de menú; tema claro y oscuro, escritorio y móvil | Aprobada por la persona. Notas de crédito y anulaciones: reglas comprobadas, recorrido en pantalla pendiente para A7 |

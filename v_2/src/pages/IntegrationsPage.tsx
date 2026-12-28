@@ -17,7 +17,8 @@ const integrations: Integration[] = [
     status: 'Borrador manual',
     color: 'blue',
   },
-  { service: 'Facturación electrónica', purpose: 'Importación y emisión tributaria', ...pending },
+  { service: 'Ecuafact / SRI', purpose: 'Emisión electrónica y documentos correctivos', ...pending },
+  { service: 'Kushki', purpose: 'Enlaces, pagos y reembolsos', ...pending },
   { service: 'Ecommerce', purpose: 'Ingreso de compras digitales y catálogo', ...pending },
   { service: 'Couriers', purpose: 'Guías y seguimiento', ...pending },
   {

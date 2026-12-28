@@ -1,6 +1,15 @@
-import { billingOptions, financeStatuses, PAYMENT_MODE, SALE_STAGE } from '../data/constants'
+import {
+  ADJUSTMENT_CONFIRMED,
+  ADJUSTMENT_REQUESTED,
+  ADJUSTMENT_TYPE,
+  billingOptions,
+  financeStatuses,
+  INVOICE_CORRECTIONS,
+  PAYMENT_MODE,
+  SALE_STAGE,
+} from '../data/constants'
 import type { Customer, Database, DocSnapshot, Finance, LogEntry, Sale, SaleDoc } from '../types'
-import { stamp } from '../utils/dates'
+import { iso, stamp } from '../utils/dates'
 import { round, sum } from '../utils/format'
 import { customerError } from './customers'
 
@@ -8,14 +17,14 @@ export const INVOICE_REQUESTED = 'Solicitud de emisión'
 export const INVOICE_ATTACHED = 'Comprobante adjunto (demo)'
 export const LINK_PENDING = 'Pendiente de integración'
 export const LINK_REVOKED = 'Revocado'
-const REFUND = 'Reembolso'
-const INVOICE_CORRECTIONS = ['Anulación de factura', 'Nota de crédito total', 'Nota de crédito parcial']
-const ADJUSTMENT_CONFIRMED = 'Confirmado (demo)'
-const ADJUSTMENT_REQUESTED = 'Solicitado'
+export const CANCELLED_MESSAGE = 'La operación está cancelada.'
 
 export const confirmedSales = (sales: Sale[]) => sales.filter((s) => s.stage >= SALE_STAGE.order && !s.cancelled)
 
 export const isClosed = (s: Sale) => s.stage >= SALE_STAGE.closed
+
+/** Venta en curso: ni cerrada ni cancelada. */
+export const isActive = (s: Sale) => !isClosed(s) && !s.cancelled
 
 const confirmedAdjustments = (s: Sale, types: string[]) =>
   sum(
@@ -23,10 +32,10 @@ const confirmedAdjustments = (s: Sale, types: string[]) =>
     (a) => a.amount,
   )
 
-export const hasPendingAdjustments = (s: Sale) => s.adjustments.some((a) => a.status === ADJUSTMENT_REQUESTED)
+export const pendingAdjustments = (s: Sale) => s.adjustments.filter((a) => a.status === ADJUSTMENT_REQUESTED)
 
 /** Cobro neto: lo pagado menos los reembolsos confirmados. */
-export const netPaid = (s: Sale) => round(Math.max(0, s.paid - confirmedAdjustments(s, [REFUND])))
+export const netPaid = (s: Sale) => round(Math.max(0, s.paid - confirmedAdjustments(s, [ADJUSTMENT_TYPE.refund])))
 
 /** Factura neta: lo facturado menos las anulaciones y notas de crédito confirmadas. */
 export const netInvoice = (s: Sale) =>
@@ -35,6 +44,10 @@ export const netInvoice = (s: Sale) =>
 /** Saldo pendiente. Una solicitud de emisión también cuenta como factura. */
 export const saleBalance = (s: Sale) =>
   round(Math.max(0, (s.invoice ? netInvoice(s) : s.amount) - netPaid(s)))
+
+/** Cartera vencida: pasó el vencimiento y todavía hay saldo. */
+export const isOverdue = (s: Sale) =>
+  !s.cancelled && !!s.finance.due && s.finance.due < iso() && saleBalance(s) > 0
 
 export const emptyFinance = (): Finance => ({
   mode: PAYMENT_MODE.cash,

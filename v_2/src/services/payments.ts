@@ -6,6 +6,7 @@ import { financeGateError, isExpired } from './finance'
 import {
   addDoc,
   addLog,
+  CANCELLED_MESSAGE,
   hasInvoice,
   INVOICE_ATTACHED,
   LINK_PENDING,
@@ -77,6 +78,7 @@ const referenceKey = (value: string) => cleanReference(value).toLowerCase()
 
 /** Motivo por el que no se puede registrar el cobro; vacío si es válido. */
 export function paymentError(db: Database, sale: Sale, { reference, amount, date }: PaymentValues): string {
+  if (sale.cancelled) return CANCELLED_MESSAGE
   if (!saleCustomer(db, sale)) return 'Vincula una ficha de cliente completa.'
   const key = referenceKey(reference)
   if (!key) return 'Ingresa la referencia del cobro.'
