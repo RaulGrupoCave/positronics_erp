@@ -24,7 +24,7 @@ Este documento permite que cualquier agente o persona continúe el desarrollo si
 | A4 | Cobros, enlaces, facturación y conciliación | Terminada | Persona: aprobada el 2026-12-28. Raul: pagos simulados, aprobados el 2026-12-28 |
 | A5 | Reglas de avance entre etapas | Terminada | Persona: aprobada el 2026-12-28 |
 | A6 | Ajustes, comisiones, alertas y textos | Terminada | Persona: aprobada el 2026-12-28. Raul: reembolsos simulados, aprobados el 2026-12-28 |
-| A7 | Comprobación de igualdad | Pendiente | Raul: publicación |
+| A7 | Comprobación de igualdad | Terminada | Persona: aprobada el 2026-12-28. Raul: falta decidir la publicación |
 | B | Mejoras de la demostración | No iniciar | Terminar la Parte A |
 | C | Producción | No iniciar | Diseño de Raul |
 
@@ -335,22 +335,32 @@ Al solicitar se piden tipo, importe no negativo y motivo. La decisión es «Conf
 
 Haz cada caso en la referencia y en este proyecto, con datos inventados:
 
-- [ ] Las 43 opciones de menú abren y están en el mismo orden.
-- [ ] Venta de contado completa, de prospecto a cierre.
-- [ ] Venta con anticipo: despacho tras el anticipo y cierre solo con saldo cero.
-- [ ] Venta a crédito: despacho con saldo pendiente, sin poder cerrarse.
-- [ ] Venta por convenio con responsable de pago.
-- [ ] Dos ventas que juntas superan el cupo.
-- [ ] Cambio de una cotización aceptada: nueva versión, enlaces revocados y nueva aprobación.
-- [ ] Referencia de cobro repetida y cobro mayor que el saldo.
-- [ ] Nota de crédito parcial, reembolso y cancelación comercial.
-- [ ] Venta con dos proveedores: dos órdenes de pedido, sin precios de venta.
-- [ ] Datos de un respaldo de cada versión, sin pérdidas.
-- [ ] Siguen funcionando el Excel, la búsqueda por identificación y los tamaños de letra.
-- [ ] Tema claro, tema oscuro y móvil.
-- [ ] `pnpm build` y `pnpm lint` sin errores.
+- [x] Las 43 opciones de menú abren y están en el mismo orden.
+- [x] Venta de contado completa, de prospecto a cierre.
+- [x] Venta con anticipo: despacho tras el anticipo y cierre solo con saldo cero.
+- [x] Venta a crédito: despacho con saldo pendiente, sin poder cerrarse.
+- [x] Venta por convenio con responsable de pago.
+- [x] Dos ventas que juntas superan el cupo.
+- [x] Cambio de una cotización aceptada: nueva versión, enlaces revocados y nueva aprobación.
+- [x] Referencia de cobro repetida y cobro mayor que el saldo.
+- [x] Nota de crédito parcial, reembolso y cancelación comercial.
+- [x] Venta con dos proveedores: dos órdenes de pedido, sin precios de venta.
+- [x] Datos de un respaldo de cada versión, sin pérdidas.
+- [x] Siguen funcionando el Excel, la búsqueda por identificación y los tamaños de letra.
+- [x] Tema claro, tema oscuro y móvil.
+- [x] `pnpm build` y `pnpm lint` sin errores.
 
 **Publicación:** solo la decide Raul; un agente no publica. Debe hacerse en `posierp.netlify.app`, porque en otra dirección los usuarios no verían sus datos. Antes, volver a pedir respaldos. La carpeta que genera la compilación es `v_2/dist`.
+
+### Diferencias encontradas con la referencia
+
+Ninguna cambia el importe, el saldo ni las condiciones de avance de una venta. Se conservan salvo que Raul indique otra cosa:
+
+- Descuento, envío o impuesto fuera de rango: la referencia los corrige sin avisar y guarda la cotización; aquí se bloquea con un aviso, como pide A2.
+- Una venta cancelada no aparece en «Mis tareas» ni suma en «Cotizaciones activas».
+- Las fechas financieras llevan el año. «Enlaces de pago» añade la columna «Vence» y «Aprobaciones financieras», la columna «Saldo».
+- Los avisos explican el motivo concreto del bloqueo, y se ocultan los botones que no se pueden usar.
+- Falta el borrador de WhatsApp: en su lugar está «Copiar mensaje» (ver A2).
 
 ### Comportamientos dudosos de la referencia
 
@@ -413,3 +423,4 @@ La fuente de los requisitos es «POSI ERP - Documento maestro de arquitectura y 
 | 2026-12-28 | A4 | Validación común, solicitudes de enlace, cobros simulados, facturación de prueba, pantallas «Enlaces de pago» y «Conciliación de pagos», y panel del expediente. Se adelantó de A5: para salir de Liquidación el saldo debe ser cero, y el comprobante registrado sustituye al adjunto de la etapa 8 | `pnpm build` y `pnpm lint`; reglas comprobadas una a una; en pantalla: venta de contado de la etapa 8 al cierre, referencia repetida, cobro de más, revocación, archivo grande o no válido y doble clic; tema claro, oscuro y móvil | Nada; aprobada por la persona |
 | 2026-12-28 | A5 | Reglas de avance reunidas en `services/stages.ts`, aviso en el expediente con lo que falta para avanzar y adjunto opcional en la etapa 8 | `pnpm build` y `pnpm lint`; reglas comprobadas una a una; en pantalla: venta de ejemplo de contado, de vincular la ficha en la etapa 6 al cierre, archivo grande y doble clic; tema claro en escritorio y oscuro en móvil | Nada; aprobada por la persona. Los recorridos completos con anticipo, crédito y convenio quedan para A7 |
 | 2026-12-28 | A6 | Ajustes con solicitud y decisión, pantallas «Anulaciones y notas de crédito», «Devoluciones y reembolsos» y «Metas y comisiones», control financiero en el dashboard, alertas en la bandeja y textos. Las ventas canceladas quedan bloqueadas y los ajustes que cambian el saldo revocan los enlaces pendientes | `pnpm build` y `pnpm lint`; 36 comprobaciones de reglas; en pantalla: reembolso rechazado y confirmado, importe de más, cancelación comercial, doble clic, 43 opciones de menú; tema claro y oscuro, escritorio y móvil | Aprobada por la persona. Notas de crédito y anulaciones: reglas comprobadas, recorrido en pantalla pendiente para A7 |
+| 2026-12-28 | A7 | Comparación con la referencia: los mismos pasos y datos inventados en ambas versiones. No hizo falta cambiar código | `pnpm build` y `pnpm lint`; 43 opciones de menú en el mismo orden; ventas de contado con dos proveedores, anticipo, crédito, convenio y cupo; cambio de cotización; ajustes; totales de 27 pantallas; documentos impresos; respaldo de cada versión sin pérdidas; Excel, búsqueda y tamaños de letra; tema claro, oscuro y móvil. Los pasos se ejecutaron con un guion que pulsa los botones y rellena los formularios | Aprobada por la persona. Publicación: la decide Raul; antes, volver a pedir respaldos |

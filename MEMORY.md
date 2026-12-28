@@ -10,6 +10,7 @@ aporte.
 - A4 (cobros, enlaces, facturación y conciliación) terminada y aprobada el 2026-12-28.
 - A5 (reglas de avance entre etapas) terminada y aprobada el 2026-12-28.
 - A6 (ajustes, comisiones, alertas y textos) terminada y aprobada el 2026-12-28.
+- A7 (comprobación de igualdad) terminada y aprobada el 2026-12-28, sin cambios de código. Las diferencias aceptadas están en la sección A7 del plan.
 
 ## Aprendizajes y errores a evitar
 - `main` muestra commits que no están en `dev`, pero son solo fusiones: no hay contenido que traer.
@@ -33,4 +34,5 @@ aporte.
 - Los documentos automáticos guardan una copia y no se rehacen: si se revisa una venta que ya tenía «Orden de compra», esta conserva los importes anteriores, igual que en la referencia. Consultar si se corrige.
 
 ## Próximos pasos
-- Sigue A7 (comprobación de igualdad). Incluir el recorrido en pantalla de notas de crédito y anulaciones.
+- Raul decide la publicación en `posierp.netlify.app`; antes hay que volver a pedir respaldos.
+- La Parte B no empieza hasta cerrar la A y acordar el orden con la persona.
