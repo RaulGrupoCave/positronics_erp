@@ -18,7 +18,7 @@
   border: 0;
   background: transparent;
   color: #596473;
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   padding: 4px 0;
 }
@@ -57,7 +57,7 @@
 
 .metric-label {
   color: #737b86;
-  font-size: 14px;
+  font-size: var(--text-base);
   line-height: 1.25;
 }
 
@@ -78,7 +78,7 @@
 }
 
 .metric-value {
-  font-size: 29px;
+  font-size: var(--title-8);
   font-weight: 730;
   letter-spacing: -.65px;
   margin: 8px 0 2px;
@@ -87,7 +87,7 @@
 }
 
 .metric-detail {
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: #737b86;
 }
 
@@ -104,13 +104,13 @@
 }
 
 .mini-stat span {
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: #646b76;
   display: block;
 }
 
 .mini-stat strong {
-  font-size: 23px;
+  font-size: var(--title-6);
   line-height: 1.2;
   font-weight: 700;
 }
@@ -127,7 +127,7 @@
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  font-size: 14px;
+  font-size: var(--text-base);
   margin-bottom: 7px;
 }
 
@@ -165,7 +165,7 @@
   padding: 12px 0;
   border-bottom: 1px solid #edf0f2;
   gap: 12px;
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 
 .rowline:last-child {
@@ -191,13 +191,13 @@
 
 .kv span {
   display: block;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: #707985;
   margin-bottom: 2px;
 }
 
 .kv strong {
-  font-size: 15px;
+  font-size: var(--text-md);
 }
 
 .req-card {
@@ -206,7 +206,7 @@
 
 @media (max-width: 1120px) {
   .metric-value {
-    font-size: 24px;
+    font-size: var(--title-7);
   }
 
   .g4 {
@@ -234,11 +234,11 @@
   }
 
   .metric-value {
-    font-size: 22px;
+    font-size: var(--title-5);
   }
 
   .metric-label {
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
 
   .metric-icon {
@@ -247,7 +247,7 @@
   }
 
   .metric-detail {
-    font-size: 11px;
+    font-size: var(--text-2xs);
   }
 
   .metric-top {
@@ -259,11 +259,11 @@
   }
 
   .mini-stat span {
-    font-size: 11px;
+    font-size: var(--text-2xs);
   }
 
   .mini-stat strong {
-    font-size: 20px;
+    font-size: var(--title-3);
   }
 
   .detail-grid {
@@ -275,6 +275,6 @@
   }
 
   .rowline {
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
 }

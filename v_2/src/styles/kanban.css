@@ -36,13 +36,13 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 7px;
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 670;
   line-height: 1.25;
 }
 
 .board-count {
-  font-size: 12px;
+  font-size: var(--text-xs);
   background: #e7e9ed;
   color: #616875;
   padding: 3px 7px;
@@ -51,7 +51,7 @@
 }
 
 .board-head-meta {
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted);
   margin-top: 7px;
 }
@@ -84,20 +84,20 @@
 }
 
 .board-record strong {
-  font-size: 15px;
+  font-size: var(--text-md);
   line-height: 1.32;
   overflow-wrap: anywhere;
 }
 
 .board-money {
-  font-size: 17px;
+  font-size: var(--text-xl);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .board-id,
 .board-type {
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted);
   overflow-wrap: anywhere;
 }
@@ -108,19 +108,19 @@
   align-items: center;
   gap: 5px;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 
 .board-meta .flag {
   max-width: 100%;
   white-space: normal;
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 
 .board-empty {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--text-sm);
   padding: 13px 5px;
   text-align: center;
 }

@@ -25,7 +25,7 @@
 }
 
 .drawer-header h2 {
-  font-size: 24px;
+  font-size: var(--title-7);
   margin: 0 0 5px;
 }
 

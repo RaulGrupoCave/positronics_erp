@@ -17,12 +17,12 @@
 }
 
 .crm-overview span {
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
 .crm-overview b {
-  font-size: 21px;
+  font-size: var(--title-4);
   font-weight: 720;
   letter-spacing: -.35px;
   white-space: nowrap;
@@ -61,7 +61,7 @@
   border-radius: 6px;
   background: transparent;
   color: #636a74;
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -113,7 +113,7 @@
 }
 
 .month-switch strong {
-  font-size: 15px;
+  font-size: var(--text-md);
   text-transform: capitalize;
   min-width: 145px;
   text-align: center;
@@ -121,7 +121,7 @@
 
 @media (max-width: 1120px) {
   .crm-overview b {
-    font-size: 18px;
+    font-size: var(--title-1);
   }
 
   .crm-filters .search {
@@ -143,11 +143,11 @@
   }
 
   .crm-overview b {
-    font-size: 17px;
+    font-size: var(--text-xl);
   }
 
   .crm-overview span {
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
 
   .crm-card {
@@ -156,7 +156,7 @@
 
   .view-tab {
     gap: 5px;
-    font-size: 12px;
+    font-size: var(--text-xs);
     padding: 8px;
   }
 
@@ -183,7 +183,7 @@
 
   .month-switch strong {
     min-width: 108px;
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
 }
 

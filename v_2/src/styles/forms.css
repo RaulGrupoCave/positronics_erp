@@ -24,7 +24,7 @@
   background: transparent;
   width: 100%;
   padding: 11px 0;
-  font-size: 14px;
+  font-size: var(--text-base);
   outline: none;
 }
 
@@ -43,7 +43,7 @@
 
 .field label,
 .field > span {
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 600;
   color: #525962;
 }
@@ -59,7 +59,7 @@
   padding: 10px 11px;
   min-width: 0;
   width: 100%;
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 
 .field input,
@@ -92,7 +92,7 @@
   .field input,
   .field select,
   .field textarea {
-    font-size: 16px;
+    font-size: var(--text-lg);
   }
 
   .formgrid {
@@ -116,7 +116,7 @@
 }
 
 .filter-label > span {
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 
@@ -130,7 +130,7 @@
   border-radius: 8px;
   background: var(--white);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .filters .filter-label {
@@ -156,7 +156,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 600;
 }
 
