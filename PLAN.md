@@ -22,7 +22,7 @@ Este documento permite que cualquier agente o persona continúe el desarrollo si
 | A2 | Cotizador con versiones | Terminada | Persona: aprobada el 2026-12-28. Raul: enlace a WhatsApp permitido el 2026-12-28; falta el número |
 | A3 | Crédito, convenios y condiciones financieras | Terminada | Persona: aprobada el 2026-12-28. Raul: aprobaciones simuladas, aprobadas el 2026-12-28 |
 | A4 | Cobros, enlaces, facturación y conciliación | Terminada | Persona: aprobada el 2026-12-28. Raul: pagos simulados, aprobados el 2026-12-28 |
-| A5 | Reglas de avance entre etapas | Pendiente | Persona |
+| A5 | Reglas de avance entre etapas | Terminada | Persona: aprobada el 2026-12-28 |
 | A6 | Ajustes, comisiones, alertas y textos | Pendiente | Raul: reembolsos simulados |
 | A7 | Comprobación de igualdad | Pendiente | Raul: publicación |
 | B | Mejoras de la demostración | No iniciar | Terminar la Parte A |
@@ -297,10 +297,10 @@ Todas las etapas exigen una observación y una ficha de cliente completa.
 | 9. Orden de despacho | Validación común con control de despacho y guía adjunta |
 | 13. Liquidación y pago | Sin ajustes pendientes y saldo en cero |
 
-- [ ] Reunir estas reglas en una sola función de `services/` que devuelva el motivo del bloqueo.
-- [ ] En la etapa 8, el adjunto del formulario de avance pasa a ser opcional: el comprobante se registra en Facturación.
-- [ ] Mantener los documentos automáticos que ya se generan.
-- [ ] Las ventas de ejemplo no tienen ficha. Deben poder vincularse y continuar.
+- [x] Reunir estas reglas en una sola función de `services/` que devuelva el motivo del bloqueo.
+- [x] En la etapa 8, el adjunto del formulario de avance pasa a ser opcional: el comprobante se registra en Facturación.
+- [x] Mantener los documentos automáticos que ya se generan.
+- [x] Las ventas de ejemplo no tienen ficha. Deben poder vincularse y continuar.
 
 **Se considera terminada cuando:** una venta de contado sin cobrar no llega a despacho y una venta con saldo no se cierra.
 
@@ -410,3 +410,4 @@ La fuente de los requisitos es «POSI ERP - Documento maestro de arquitectura y 
 | 2026-12-28 | A2 | Descuento, envío e impuesto; versiones; vista y respuesta del cliente; documentos con copia de sus datos; borrador de correo y «Copiar mensaje» | `pnpm build` y `pnpm lint`; en pantalla: validaciones, misma operación al revisar, v1 impresa igual tras cambiar precios y ficha, bloqueos por cobro, etapa, vencimiento y factura; tema claro, oscuro y móvil | Aprobada por la persona. Enlace de WhatsApp: permitido, falta el número. «Copiar mensaje» confirmado por la persona |
 | 2026-12-28 | A3 | Créditos y cupos, convenios, condiciones de la venta y aprobaciones financieras. Se adelantó de A5 una sola regla: al salir de Cotización con crédito aprobado se vuelve a comprobar el cupo | `pnpm build` y `pnpm lint`; en pantalla: validaciones de crédito, convenio y anticipo, dos ventas que superan el cupo, reedición sin contar el saldo dos veces, vencimiento propuesto; tema claro, oscuro y móvil | Nada; aprobada por la persona |
 | 2026-12-28 | A4 | Validación común, solicitudes de enlace, cobros simulados, facturación de prueba, pantallas «Enlaces de pago» y «Conciliación de pagos», y panel del expediente. Se adelantó de A5: para salir de Liquidación el saldo debe ser cero, y el comprobante registrado sustituye al adjunto de la etapa 8 | `pnpm build` y `pnpm lint`; reglas comprobadas una a una; en pantalla: venta de contado de la etapa 8 al cierre, referencia repetida, cobro de más, revocación, archivo grande o no válido y doble clic; tema claro, oscuro y móvil | Nada; aprobada por la persona |
+| 2026-12-28 | A5 | Reglas de avance reunidas en `services/stages.ts`, aviso en el expediente con lo que falta para avanzar y adjunto opcional en la etapa 8 | `pnpm build` y `pnpm lint`; reglas comprobadas una a una; en pantalla: venta de ejemplo de contado, de vincular la ficha en la etapa 6 al cierre, archivo grande y doble clic; tema claro en escritorio y oscuro en móvil | Nada; aprobada por la persona. Los recorridos completos con anticipo, crédito y convenio quedan para A7 |

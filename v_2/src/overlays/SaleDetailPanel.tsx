@@ -18,59 +18,14 @@ import {
 } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { SALE_STAGE, stageRoles, stages } from '../data/constants'
-import { creditAdvanceError } from '../services/finance'
 import { quoteFromSale, quoteMailto, quoteMessage, reviseError } from '../services/quotes'
-import { addDoc, addLog, hasInvoice, isClosed, saleBalance, saleCustomer } from '../services/sales'
+import { addLog, isClosed, saleCustomer } from '../services/sales'
+import { advanceError, advanceSale, stageBlock, stageFiles } from '../services/stages'
 import type { Sale, SaleDoc } from '../types'
-import { dateLabel, dateTimeLabel, iso, stamp } from '../utils/dates'
+import { dateLabel, dateTimeLabel, iso } from '../utils/dates'
 import { readAttachments, tooLarge } from '../utils/files'
-import { money, unique } from '../utils/format'
+import { money } from '../utils/format'
 import { formFiles, formValues } from '../utils/forms'
-
-/** Etapas que exigen un adjunto para poder completarse. */
-const requiredFiles: Record<number, { label: string; docPrefix: string; missing: string }> = {
-  [SALE_STAGE.purchaseInvoice]: {
-    label: 'Factura(s) de compra',
-    docPrefix: 'Factura compra',
-    missing: 'Adjunta factura de compra o registra autorización de crédito.',
-  },
-  [SALE_STAGE.saleInvoice]: {
-    label: 'Factura de venta',
-    docPrefix: 'Factura venta',
-    missing: 'Adjunta la factura de venta.',
-  },
-  [SALE_STAGE.dispatch]: {
-    label: 'Guía de envío',
-    docPrefix: 'Guía',
-    missing: 'Adjunta la guía de envío.',
-  },
-}
-
-/** Documentos que el flujo genera al entrar en una etapa. */
-function addStageDocuments(sale: Sale) {
-  switch (sale.stage) {
-    case SALE_STAGE.quote:
-      addDoc(sale, 'Cotización')
-      break
-    case SALE_STAGE.order:
-      addDoc(sale, 'Orden de compra')
-      break
-    case SALE_STAGE.supplierOrders: {
-      const suppliers = unique(sale.lines.map((l) => l.supplier))
-      const names = suppliers.length ? suppliers : ['Proveedor por asignar']
-      names.forEach((name) => addDoc(sale, `Orden de pedido · ${name}`))
-      break
-    }
-    case SALE_STAGE.dispatch:
-      addDoc(sale, 'Orden de despacho')
-      addDoc(sale, 'Nota de entrega sin precios')
-      break
-    case SALE_STAGE.closed:
-      sale.closedAt = stamp()
-      addDoc(sale, 'Liquidación final')
-      break
-  }
-}
 
 function useUpdateSale(id: string) {
   const { save, openOverlay } = useErp()
@@ -194,56 +149,37 @@ function QuoteSection({ sale }: { sale: Sale }) {
 }
 
 function AdvanceForm({ sale }: { sale: Sale }) {
-  const { db, notify } = useErp()
-  const update = useUpdateSale(sale.id)
-  const fileRule = requiredFiles[sale.stage]
-  const allowsCredit = sale.stage === SALE_STAGE.purchaseInvoice
-  // El comprobante registrado en Facturación sustituye al adjunto de esta etapa.
-  const needsFile = !!fileRule && !(sale.stage === SALE_STAGE.saleInvoice && hasInvoice(sale))
-  const isSettlement = sale.stage === SALE_STAGE.settlement
+  const { db, save, notify, openOverlay } = useErp()
+  const fileRule = stageFiles[sale.stage]
+  const block = stageBlock(db, sale)
 
   const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     const form = e.currentTarget
-    const values = formValues(form)
+    const { note, credit } = formValues(form)
     const files = formFiles(form, 'files')
-    const hasCredit = allowsCredit && !!values.credit
-
-    if (!values.note.trim()) {
-      notify('Registra una confirmación u observación de la etapa.')
-      return
-    }
-    if (needsFile && !files.length && !hasCredit) {
-      notify(fileRule.missing)
-      return
-    }
-    const creditProblem = creditAdvanceError(db, sale)
-    if (creditProblem) {
-      notify(creditProblem)
-      return
-    }
-    if (tooLarge(files)) {
-      notify('En la demo, cada adjunto debe pesar menos de 750 KB.')
-      return
-    }
-    if (isSettlement && saleBalance(sale) > 0) {
-      notify('Para cerrar la operación debes registrar los cobros hasta dejar el saldo en cero.')
+    const values = { note, credit: !!credit, hasFiles: files.length > 0 }
+    const problem =
+      advanceError(db, sale, values) ||
+      (tooLarge(files) ? 'En la demo, cada adjunto debe pesar menos de 750 KB.' : '')
+    if (problem) {
+      notify(problem)
       return
     }
 
     try {
       const attachments = await readAttachments(files)
-      update((s) => {
-        // La lectura de archivos es asíncrona: evita avanzar dos veces la misma etapa.
-        if (s.stage !== sale.stage) return
-        attachments.forEach(({ name, data }) =>
-          addDoc(s, `${fileRule.docPrefix} · ${name}`, 'Adjunto', { data, filename: name }),
-        )
-        if (hasCredit) addDoc(s, 'Autorización de crédito', 'Registro')
-        s.stage++
-        addStageDocuments(s)
-        addLog(s, `Etapa ${stages[s.stage]} · ${values.note}`)
+      // La lectura de archivos es asíncrona: se valida otra vez con los datos más recientes.
+      let conflict = ''
+      save((draft) => {
+        const target = draft.sales.find((s) => s.id === sale.id)
+        if (!target) conflict = 'La operación ya no existe.'
+        else if (target.stage !== sale.stage) conflict = 'La operación ya cambió de etapa.'
+        else conflict = advanceError(draft, target, values)
+        if (target && !conflict) advanceSale(target, values, attachments)
       }, 'Etapa completada.')
+      if (conflict) notify(conflict)
+      openOverlay({ type: 'sale-detail', id: sale.id })
     } catch {
       notify('No se pudieron leer los archivos adjuntos.')
     }
@@ -251,20 +187,16 @@ function AdvanceForm({ sale }: { sale: Sale }) {
 
   return (
     <form onSubmit={onSubmit}>
-      <div className="formgrid">
+      {block && <p className="callout">Para avanzar: {block}</p>}
+      <div className={block ? 'formgrid gap' : 'formgrid'}>
         <TextAreaField label="Confirmación / observaciones" name="note" />
-        {needsFile && <FileField label={fileRule.label} name="files" accept=".pdf,.jpg,.jpeg,.png,.xml" />}
-        {allowsCredit && (
+        {fileRule && <FileField label={fileRule.label} name="files" accept=".pdf,.jpg,.jpeg,.png,.xml" />}
+        {sale.stage === SALE_STAGE.purchaseInvoice && (
           <label className="check-field wide">
             <input type="checkbox" name="credit" /> Continuar con crédito autorizado (factura pendiente)
           </label>
         )}
       </div>
-      {isSettlement && saleBalance(sale) > 0 && (
-        <p className="callout gap">
-          Saldo pendiente: {money(saleBalance(sale))}. Regístralo en «Pagos, crédito y facturación» para cerrar.
-        </p>
-      )}
       <div className="actions gap">
         <Button variant="primary" type="submit">
           Completar y pasar a {stages[sale.stage + 1]}
