@@ -1,21 +1,15 @@
 import { useErp } from '../../context/ErpContext'
-import type { TeamMember } from '../../data/constants'
 import { reqStats } from '../../services/requirements'
+import type { User } from '../../types'
+import { initials } from '../../utils/format'
 import { DataTable, Flag } from '../ui'
 
-const initials = (name: string) =>
-  name
-    .split(' ')
-    .slice(0, 2)
-    .map((word) => word[0])
-    .join('')
-
-export function TeamTable({ members }: { members: TeamMember[] }) {
+export function TeamTable({ members }: { members: User[] }) {
   const { db } = useErp()
   return (
     <DataTable
       heads={['Colaborador', 'Gerencia', 'Requerimientos activos', 'Atrasados', 'Cerrados']}
-      rows={members.map(({ name, department, role }) => {
+      rows={members.map(({ name, department, position }) => {
         const stats = reqStats(db.requests.filter((r) => r.owner === name))
         return {
           key: name,
@@ -24,7 +18,7 @@ export function TeamTable({ members }: { members: TeamMember[] }) {
               <div className="avatar">{initials(name)}</div>
               <div>
                 <b>{name}</b>
-                <div className="subcell">{role}</div>
+                <div className="subcell">{position}</div>
               </div>
             </div>,
             department,

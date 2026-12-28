@@ -2,21 +2,20 @@ import { ReqTable } from '../components/shared/ReqTable'
 import { SaleTable } from '../components/shared/SaleTable'
 import { Card, PageTitle } from '../components/ui'
 import { useErp } from '../context/ErpContext'
-import { isOpen } from '../services/requirements'
-import { isActive } from '../services/sales'
+import { userRequests, userSales } from '../services/workload'
 
 export function TasksPage() {
-  const { db } = useErp()
+  const { db, user } = useErp()
   return (
     <>
-      <PageTitle title="Mis tareas" subtitle="Bandeja operativa de todos los responsables · vista gerencial" />
+      <PageTitle title="Mis tareas" subtitle="Requerimientos asignados y ventas cuya etapa actual te corresponde" />
       <Card title="Requerimientos activos">
         <ReqTable
-          requests={db.requests.filter(isOpen).sort((a, b) => (a.due || '').localeCompare(b.due || ''))}
+          requests={userRequests(db, user).sort((a, b) => (a.due || '').localeCompare(b.due || ''))}
         />
       </Card>
       <Card title="Ventas que requieren acción" className="gap">
-        <SaleTable sales={db.sales.filter((s) => isActive(s))} />
+        <SaleTable sales={userSales(db, user)} />
       </Card>
     </>
   )

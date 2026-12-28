@@ -1,19 +1,22 @@
 import type { SubmitEvent } from 'react'
 import { Button, Field, Panel, SelectField, TextAreaField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { ROLE } from '../data/users'
+import { need } from '../services/permissions'
+import { marketingTeam } from '../services/users'
 import type { Post } from '../types'
 import { iso } from '../utils/dates'
 import { uid } from '../utils/format'
 import { formValues } from '../utils/forms'
 
 export function PostNewPanel() {
-  const { save, closeOverlay } = useErp()
+  const { db, save, closeOverlay } = useErp()
 
   const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     const { title, network, format, date, owner, copy } = formValues(e.currentTarget)
     const post: Post = { id: uid('POST'), title, network, date, owner, state: 0, format, copy, reqId: null }
-    save((draft) => draft.posts.unshift(post), 'Publicación creada para aprobación.')
+    save(need(ROLE.marketing), (draft) => draft.posts.unshift(post), 'Publicación creada para aprobación.')
     closeOverlay()
   }
 
@@ -32,7 +35,7 @@ export function PostNewPanel() {
           <SelectField
             label="Responsable"
             name="owner"
-            options={['Social Media Manager', 'Creadora de contenido', 'Diseñador 1', 'Diseñador 2']}
+            options={marketingTeam(db)}
           />
           <TextAreaField label="Copy / objetivo" name="copy" />
         </div>

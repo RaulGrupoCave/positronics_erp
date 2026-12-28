@@ -1,6 +1,7 @@
+import { OpenButton } from '../components/shared/Access'
 import { AdjustmentFlag } from '../components/shared/AdjustmentFlag'
 import { SaleTable } from '../components/shared/SaleTable'
-import { Button, Card, DataTable, PageTitle } from '../components/ui'
+import { Card, DataTable, PageTitle } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { viewTitle } from '../data/navigation'
 import { isReturn } from '../services/adjustments'
@@ -9,7 +10,7 @@ import { money } from '../utils/format'
 
 /** Solicitudes de ajuste de todas las ventas, también de las canceladas. */
 export function AdjustmentsPage({ mode }: { mode: 'adjustments' | 'returns' }) {
-  const { db, openOverlay } = useErp()
+  const { db } = useErp()
   return (
     <>
       <PageTitle
@@ -30,12 +31,12 @@ export function AdjustmentsPage({ mode }: { mode: 'adjustments' | 'returns' }) {
                   a.type,
                   money(a.amount),
                   <AdjustmentFlag status={a.status} />,
-                  <Button
+                  <OpenButton
                     variant="small"
-                    onClick={() => openOverlay({ type: 'adjustment-detail', saleId: s.id, id: a.id })}
+                    overlay={{ type: 'adjustment-detail', saleId: s.id, id: a.id }}
                   >
                     Revisar
-                  </Button>,
+                  </OpenButton>,
                 ],
               })),
           )}

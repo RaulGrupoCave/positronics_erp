@@ -11,7 +11,7 @@ import {
   SelectField,
 } from "../components/ui";
 import { useErp } from "../context/ErpContext";
-import { channels, SALE_STAGE, salesReps } from "../data/constants";
+import { channels, SALE_STAGE } from "../data/constants";
 import {
   cleanTaxId,
   completeCustomers,
@@ -26,6 +26,8 @@ import {
   reviseError,
 } from "../services/quotes";
 import { newSaleRecords } from "../services/sales";
+import { canSeeCosts, needOwnSale, seesOnlyOwnSales } from "../services/permissions";
+import { assignableReps } from "../services/users";
 import type { Sale, SaleLine } from "../types";
 import { iso } from "../utils/dates";
 import { money, sum, uid } from "../utils/format";
@@ -68,8 +70,11 @@ function CellInput({ label, value, min, step, onCommit }: CellInputProps) {
 }
 
 export function QuotePage() {
-  const { db, save, quote, setQuote, notify, navigate, openOverlay } = useErp();
-  const { taxId, customerId, owner, channel, lines } = quote;
+  const { db, user, save, quote, setQuote, notify, navigate, openOverlay } = useErp();
+  const { taxId, customerId, channel, lines } = quote;
+  // La ficha del cliente puede proponer a otro asesor: quien solo ve sus ventas cotiza a su nombre.
+  const owner = seesOnlyOwnSales(user) ? user.name : quote.owner;
+  const showCosts = canSeeCosts(user);
   const revised = db.sales.find((s) => s.id === quote.reviseId);
   const [productId, setProductId] = useState(db.products[0]?.id ?? "");
   const [qty, setQty] = useState("1");
@@ -145,11 +150,12 @@ export function QuotePage() {
       log: [],
       ...newSaleRecords(),
     };
-    save((draft) => {
+    const saved = save(needOwnSale(owner), (draft) => {
       if (!revised) draft.sales.unshift(sale);
       const target = draft.sales.find((s) => s.id === sale.id);
-      if (target) addQuoteVersion(target, customer, quote);
+      if (target) addQuoteVersion(target, customer, { ...quote, owner });
     }, "Cotización guardada.");
+    if (!saved) return;
     setQuote(emptyQuote());
     navigate("crm");
     openOverlay({ type: "sale-detail", id: sale.id });
@@ -203,7 +209,7 @@ export function QuotePage() {
 
             <SelectField
               label="Asesor"
-              options={salesReps}
+              options={assignableReps(db, user, owner)}
               value={owner}
               onChange={(e) => setQuote({ owner: e.target.value })}
             />
@@ -267,7 +273,7 @@ export function QuotePage() {
             "Producto",
             "Cant.",
             "Precio unitario",
-            "Costo + envío",
+            ...(showCosts ? ["Costo + envío"] : []),
             "Total",
             "",
           ]}
@@ -291,7 +297,7 @@ export function QuotePage() {
                 step="0.01"
                 onCommit={(price) => updateLine(i, { price })}
               />,
-              money(l.cost + l.shipping),
+              ...(showCosts ? [money(l.cost + l.shipping)] : []),
               money(l.qty * l.price),
               <Button
                 variant="small"
@@ -337,17 +343,22 @@ export function QuotePage() {
         </div>
         <div className="detail-grid gap">
           <KeyValue label="Subtotal estimado" value={money(totals.subtotal)} />
-          <KeyValue label="Costo total estimado" value={money(cost)} />
-          <KeyValue
-            label="Margen directo"
-            value={money(totals.subtotal - cost)}
-          />
+          {showCosts && (
+            <>
+              <KeyValue label="Costo total estimado" value={money(cost)} />
+              <KeyValue
+                label="Margen directo"
+                value={money(totals.subtotal - cost)}
+              />
+            </>
+          )}
           <KeyValue label="Productos" value={sum(lines, (l) => l.qty)} />
         </div>
         <p className="smallnote">
-          Escribe el impuesto, el descuento y el envío cobrado que correspondan.
-          El margen usa el costo interno de envío y no incluye esos valores. Son
-          datos de prueba, no un cálculo tributario validado.
+          Escribe el impuesto, el descuento y el envío cobrado que correspondan.{" "}
+          {showCosts &&
+            "El margen usa el costo interno de envío y no incluye esos valores. "}
+          Son datos de prueba, no un cálculo tributario validado.
         </p>
         <div className="actions gap">
           <Button variant="primary" icon="file" onClick={saveQuote}>

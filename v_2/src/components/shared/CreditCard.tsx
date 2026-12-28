@@ -6,7 +6,8 @@ import { money } from '../../utils/format'
 import { KeyValue } from '../ui'
 
 export function CreditCard({ customer }: { customer: Customer }) {
-  const { db } = useErp()
+  // La exposición suma ventas de todos los asesores.
+  const { allData: db } = useErp()
   const { credit } = customer
   return (
     <div className="detail-grid">

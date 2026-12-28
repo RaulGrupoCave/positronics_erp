@@ -1,6 +1,8 @@
 import type { SubmitEvent } from 'react'
 import { Button, Field, Panel, SelectField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { ROLE } from '../data/users'
+import { need } from '../services/permissions'
 import type { Campaign } from '../types'
 import { formValues } from '../utils/forms'
 
@@ -18,7 +20,7 @@ export function CampaignPanel({ index }: { index?: number }) {
       leads: Number(values.leads),
       sales: Number(values.sales),
     }
-    save((draft) => {
+    save(need(ROLE.marketing), (draft) => {
       if (index === undefined) draft.campaigns.push(next)
       else draft.campaigns[index] = next
     }, 'Campaña guardada.')

@@ -1,6 +1,8 @@
 import { useState, type SubmitEvent } from 'react'
 import { Button, DataTable, Field, Panel, PanelSection, SelectField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { ROLE } from '../data/users'
+import { need } from '../services/permissions'
 import { margin, saveProduct } from '../services/catalog'
 import type { Product } from '../types'
 import { dateLabel, iso } from '../utils/dates'
@@ -58,7 +60,7 @@ export function ProductPanel({ id }: { id?: string }) {
       last: iso(),
       history,
     }
-    save((draft) => saveProduct(draft, next, product), 'Producto actualizado y costos comparados.')
+    save(need(ROLE.purchases), (draft) => saveProduct(draft, next, product), 'Producto actualizado y costos comparados.')
     closeOverlay()
   }
 

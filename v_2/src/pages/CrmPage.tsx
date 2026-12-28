@@ -1,16 +1,18 @@
 import { useState } from 'react'
+import { GoButton, OpenButton } from '../components/shared/Access'
 import { SaleBoard } from '../components/crm/SaleBoard'
 import { SaleCalendar } from '../components/crm/SaleCalendar'
 import { SaleGantt } from '../components/crm/SaleGantt'
 import { SaleTable } from '../components/shared/SaleTable'
-import { Button, FilterSelect, PageTitle, SearchBox, ViewTabs } from '../components/ui'
+import { FilterSelect, PageTitle, SearchBox, ViewTabs } from '../components/ui'
 import { useErp } from '../context/ErpContext'
-import { channels, SALE_STAGE, salesReps, stageRoles, stages } from '../data/constants'
+import { channels, SALE_STAGE, stageRoles, stages } from '../data/constants'
 import { crmViewOptions } from '../data/viewOptions'
+import { assignableReps } from '../services/users'
 import { matches, money, sum, unique } from '../utils/format'
 
 export function CrmPage() {
-  const { db, navigate, openOverlay, crmView, setCrmView } = useErp()
+  const { db, user, crmView, setCrmView } = useErp()
   const [search, setSearch] = useState('')
   const [stage, setStage] = useState(-1)
   const [role, setRole] = useState('Todos')
@@ -47,12 +49,12 @@ export function CrmPage() {
         title="Flujo maestro de ventas"
         subtitle="14 etapas · una sola operación desde prospección hasta cierre · todos los canales"
       >
-        <Button variant="primary" icon="plus" onClick={() => openOverlay({ type: 'sale-new' })}>
+        <OpenButton variant="primary" icon="plus" overlay={{ type: 'sale-new' }}>
           Nuevo prospecto / venta
-        </Button>
-        <Button icon="calculator" onClick={() => navigate('quote')}>
+        </OpenButton>
+        <GoButton icon="calculator" to="quote">
           Cotizador
-        </Button>
+        </GoButton>
       </PageTitle>
 
       <div className="crm-overview">
@@ -97,7 +99,7 @@ export function CrmPage() {
           <FilterSelect
             label="Asesor"
             value={owner}
-            options={['Todos', ...unique([...salesReps, ...db.sales.map((s) => s.owner)])]}
+            options={['Todos', ...unique([...assignableReps(db, user), ...db.sales.map((s) => s.owner)])]}
             onChange={setOwner}
           />
         </div>

@@ -2,6 +2,7 @@ import { useState, type SubmitEvent } from 'react'
 import { Button, Field, KeyValue, Panel, SelectField, TextAreaField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { adjustmentTypes } from '../data/constants'
+import { overlayGuard } from '../services/permissions'
 import { requestAdjustment, requestError } from '../services/adjustments'
 import { netInvoice, netPaid } from '../services/sales'
 import { money, round } from '../utils/format'
@@ -22,7 +23,7 @@ export function AdjustmentFormPanel({ saleId }: { saleId: string }) {
       setError(problem)
       return
     }
-    save((draft) => {
+    save(overlayGuard({ type: 'adjustment-form', saleId }), (draft) => {
       const target = draft.sales.find((s) => s.id === saleId)
       if (target) requestAdjustment(target, values)
     }, 'Solicitud de ajuste registrada.')

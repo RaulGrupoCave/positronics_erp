@@ -1,7 +1,10 @@
+import { OpenButton } from '../components/shared/Access'
 import { CostAlertsTable } from '../components/shared/CostAlertsTable'
 import { ProviderRequestsTable } from '../components/shared/ProviderRequestsTable'
 import { Button, Card, DataTable, Flag, Icon, Metric, PageTitle, RowLine } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { ROLE } from '../data/users'
+import { need } from '../services/permissions'
 import { isStale, templateCsv } from '../services/catalog'
 import type { CostAlert } from '../types'
 import { dateLabel } from '../utils/dates'
@@ -17,7 +20,7 @@ export function CatalogUpdatesPage() {
   const pending = db.alerts.filter((a) => !a.read)
   const openImport = () => openOverlay({ type: 'import' })
   const reviewAll = () =>
-    save((draft) => {
+    save(need(ROLE.purchases), (draft) => {
       draft.alerts.forEach((a) => {
         a.read = true
       })
@@ -29,9 +32,9 @@ export function CatalogUpdatesPage() {
         title="Actualización de costos"
         subtitle="Compras · Carga semanal, validación y control de cambios"
       >
-        <Button icon="mail" onClick={() => openOverlay({ type: 'supplier-request' })}>
+        <OpenButton icon="mail" overlay={{ type: 'supplier-request' }}>
           Solicitar a proveedor
-        </Button>
+        </OpenButton>
         <Button variant="primary" icon="upload" onClick={openImport}>
           Importar catálogo
         </Button>
@@ -93,13 +96,13 @@ export function CatalogUpdatesPage() {
                 }
               >
                 {pendingCount ? (
-                  <Button
+                  <OpenButton
                     variant="small"
                     icon="mail"
-                    onClick={() => openOverlay({ type: 'supplier-request', supplier: s.name })}
+                    overlay={{ type: 'supplier-request', supplier: s.name }}
                   >
                     Solicitar ({pendingCount})
-                  </Button>
+                  </OpenButton>
                 ) : (
                   <Flag color="green">Vigente</Flag>
                 )}

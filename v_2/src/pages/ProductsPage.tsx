@@ -1,13 +1,16 @@
 import { useState } from 'react'
+import { GoButton, OpenButton } from '../components/shared/Access'
 import { ProductTable } from '../components/shared/ProductTable'
 import { Button, Metric, PageTitle, SearchBox } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { canSeeCosts } from '../services/permissions'
 import { catalogCsv, isStale, margin } from '../services/catalog'
 import { download } from '../utils/files'
 import { matches, unique } from '../utils/format'
 
 export function ProductsPage() {
-  const { db, navigate, openOverlay } = useErp()
+  const { db, user } = useErp()
+  const showCosts = canSeeCosts(user)
   const { products, settings } = db
   const [search, setSearch] = useState('')
   const [supplier, setSupplier] = useState('Todos')
@@ -25,12 +28,12 @@ export function ProductsPage() {
   return (
     <>
       <PageTitle title="Productos y catálogo" subtitle="Catálogo maestro · Responsable de costos: Compras">
-        <Button icon="upload" onClick={() => navigate('catalogUpdates')}>
+        <GoButton icon="upload" to="catalogUpdates">
           Actualizar catálogo
-        </Button>
-        <Button variant="primary" icon="plus" onClick={() => openOverlay({ type: 'product' })}>
+        </GoButton>
+        <OpenButton variant="primary" icon="plus" overlay={{ type: 'product' }}>
           Nuevo producto
-        </Button>
+        </OpenButton>
       </PageTitle>
       <div className="grid g4">
         <Metric
@@ -45,13 +48,17 @@ export function ProductsPage() {
           detail={`Más de ${settings.days} días sin validar`}
           icon="clock"
         />
-        <Metric
-          label="Cambios de costo"
-          value={db.alerts.filter((a) => !a.read).length}
-          detail="Alertas por revisar"
-          icon="warning"
-        />
-        <Metric label="Margen bajo" value={lowMargin.length} detail={`Umbral ${settings.margin}%`} icon="pie" />
+        {showCosts && (
+          <>
+            <Metric
+              label="Cambios de costo"
+              value={db.alerts.filter((a) => !a.read).length}
+              detail="Alertas por revisar"
+              icon="warning"
+            />
+            <Metric label="Margen bajo" value={lowMargin.length} detail={`Umbral ${settings.margin}%`} icon="pie" />
+          </>
+        )}
       </div>
       <div className="card gap">
         <div className="filters">
@@ -69,15 +76,17 @@ export function ProductsPage() {
           <select aria-label="Vigencia de costo" value={alert} onChange={(e) => setAlert(e.target.value)}>
             <option>Todos</option>
             <option>Por actualizar</option>
-            <option>Margen bajo</option>
+            {showCosts && <option>Margen bajo</option>}
           </select>
-          <Button
-            variant="small"
-            icon="download"
-            onClick={() => download('posi-catalogo-interno.csv', catalogCsv(products))}
-          >
-            Exportar catálogo
-          </Button>
+          {showCosts && (
+            <Button
+              variant="small"
+              icon="download"
+              onClick={() => download('posi-catalogo-interno.csv', catalogCsv(products))}
+            >
+              Exportar catálogo
+            </Button>
+          )}
         </div>
         <ProductTable products={visible} />
         <p className="smallnote">

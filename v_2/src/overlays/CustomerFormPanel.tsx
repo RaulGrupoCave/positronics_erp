@@ -1,9 +1,12 @@
 import { useState, type SubmitEvent } from 'react'
 import { Button, Field, Panel, PanelSection, SelectField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
-import { COMPANY, customerKinds, ID_TYPE, idTypes, salesReps } from '../data/constants'
+import { COMPANY, customerKinds, ID_TYPE, idTypes } from '../data/constants'
+import { ROLE } from '../data/users'
+import { need } from '../services/permissions'
 import { customerError, customerFrom, isDuplicate } from '../services/customers'
 import { addLog, canChangeCustomer, setCustomer } from '../services/sales'
+import { salesReps } from '../services/users'
 import type { Address, CustomerPrefill, CustomerReturn } from '../types'
 import { formValues } from '../utils/forms'
 
@@ -55,7 +58,7 @@ export function CustomerFormPanel({ id, prefill, back }: CustomerFormPanelProps)
 
     const sale = back?.to === 'sale' ? db.sales.find((s) => s.id === back.id) : undefined
     const canLink = !!sale && canChangeCustomer(sale)
-    save((draft) => {
+    save(need(ROLE.sales), (draft) => {
       if (customer) draft.customers = draft.customers.map((c) => (c.id === next.id ? next : c))
       else draft.customers.unshift(next)
       const target = canLink && draft.sales.find((s) => s.id === sale.id)
@@ -126,7 +129,7 @@ export function CustomerFormPanel({ id, prefill, back }: CustomerFormPanelProps)
           <SelectField
             label="Asesor responsable *"
             name="owner"
-            options={salesReps}
+            options={salesReps(db, customer?.owner)}
             defaultValue={customer?.owner}
           />
           <Field

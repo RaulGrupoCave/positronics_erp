@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { Button, Panel, PanelSection } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { ROLE } from '../data/users'
+import { need } from '../services/permissions'
 import { providerCsv } from '../services/catalog'
 import type { ProviderRequest } from '../types'
 import { dateLabel } from '../utils/dates'
@@ -26,7 +28,7 @@ function PackageContent({ request }: { request: ProviderRequest }) {
   }
 
   const markAsSent = () => {
-    save((draft) => {
+    save(need(ROLE.purchases), (draft) => {
       const saved = draft.providerRequests.find((r) => r.id === request.id)
       if (saved) saved.status = 'Enviado manualmente'
     }, 'Envío manual registrado.')

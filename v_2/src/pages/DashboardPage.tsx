@@ -1,8 +1,11 @@
+import { GoLink, OpenButton } from '../components/shared/Access'
 import { ReqSummary } from '../components/shared/ReqSummary'
 import { TeamTable } from '../components/shared/TeamTable'
-import { Bar, Button, Card, Flag, LinkButton, Metric, MiniStats, PageTitle, RowLine } from '../components/ui'
+import { Bar, Card, Flag, Metric, MiniStats, PageTitle, RowLine } from '../components/ui'
 import { useErp } from '../context/ErpContext'
-import { channels, SALE_STAGE, team } from '../data/constants'
+import { channels, SALE_STAGE } from '../data/constants'
+import { ROLE } from '../data/users'
+import { canSeeCosts, canSeePrices, hasRole } from '../services/permissions'
 import { isStale, margin } from '../services/catalog'
 import { customerError } from '../services/customers'
 import { reqStats } from '../services/requirements'
@@ -15,130 +18,150 @@ import {
   netPaid,
   pendingAdjustments,
 } from '../services/sales'
+import { visibleTeam } from '../services/users'
+import { concernsUser } from '../services/workload'
 import { money, num, sum } from '../utils/format'
 
 const channelTones = [undefined, 'gray', 'light', undefined] as const
-const featuredTeam = team.filter((m) => ['Marketing', 'Tecnología'].includes(m.department)).slice(0, 6)
 
 export function DashboardPage() {
-  const { db, navigate, openOverlay } = useErp()
+  const { db, user, canView } = useErp()
+  const showSales = canSeePrices(user) && hasRole(user, ROLE.sales, ROLE.purchases, ROLE.finance)
+  const showCosts = canSeeCosts(user)
   const sales = confirmedSales(db.sales)
+  const featuredTeam = visibleTeam(db)
+    .filter((u) => ['Marketing', 'Tecnología'].includes(u.department))
+    .slice(0, 6)
   const openSales = db.sales.filter((s) => !s.cancelled)
   const totalSales = sum(sales, (s) => s.amount)
   const invoiced = sales.filter(hasInvoice)
   const spend = sum(db.campaigns, (c) => c.spend)
   const attributed = sum(db.campaigns, (c) => c.sales)
-  const requirements = reqStats(db.requests)
+  const requirements = reqStats(db.requests.filter((r) => concernsUser(user, r)))
   const alerts = db.alerts.filter((a) => !a.read)
 
   return (
     <>
       <PageTitle title="Visión general" subtitle="Control comercial, operativo y de productividad de Positronics">
-        <Button variant="primary" icon="plus" onClick={() => openOverlay({ type: 'req-new' })}>
+        <OpenButton variant="primary" icon="plus" overlay={{ type: 'req-new' }}>
           Nuevo requerimiento
-        </Button>
+        </OpenButton>
       </PageTitle>
 
-      <div className="grid g4">
-        <Metric
-          label="Ventas confirmadas"
-          value={money(totalSales)}
-          detail={`${sales.length} operaciones`}
-          icon="cart"
-        />
-        <Metric
-          label="Ventas facturadas"
-          value={money(sum(invoiced, netInvoice))}
-          detail="Comprobantes adjuntos de prueba"
-          icon="receipt"
-        />
-        <Metric
-          label="Ventas cobradas"
-          value={money(sum(sales, netPaid))}
-          detail="Cobros registrados"
-          icon="wallet"
-        />
-        <Metric
-          label="Margen estimado"
-          value={money(sum(sales, (s) => s.amount - s.cost))}
-          detail="Antes de otros costos e impuestos"
-          icon="pie"
-        />
-      </div>
-
-      <div className="grid g2 gap">
-        <Card title="Ventas por canal" action={<LinkButton onClick={() => navigate('crm')}>Ver CRM</LinkButton>}>
-          {channels.map((channel, i) => {
-            const amount = sum(
-              sales.filter((s) => s.channel === channel),
-              (s) => s.amount,
-            )
-            return (
-              <Bar
-                key={channel}
-                label={channel}
-                value={money(amount)}
-                percent={totalSales ? (amount / totalSales) * 100 : 0}
-                tone={channelTones[i]}
-              />
-            )
-          })}
-        </Card>
-        <Card
-          title="Generación de demanda"
-          action={<LinkButton onClick={() => navigate('campaigns')}>Campañas</LinkButton>}
-        >
-          <MiniStats
-            items={[
-              { value: money(spend), label: 'Pauta' },
-              { value: sum(db.campaigns, (c) => c.leads), label: 'Leads' },
-              { value: `${num(spend ? attributed / spend : 0)}×`, label: 'ROAS demo' },
-            ]}
+      {showSales && (
+        <div className="grid g4">
+          <Metric
+            label="Ventas confirmadas"
+            value={money(totalSales)}
+            detail={`${sales.length} operaciones`}
+            icon="cart"
           />
-          <RowLine label="Prospectos en CRM">
-            <b>{openSales.filter((s) => s.stage === SALE_STAGE.prospect).length}</b>
-          </RowLine>
-          <RowLine label="Cotizaciones activas">
-            <b>
-              {money(
-                sum(
-                  openSales.filter((s) => s.stage === SALE_STAGE.quote),
-                  (s) => s.amount,
-                ),
-              )}
-            </b>
-          </RowLine>
-        </Card>
-      </div>
-
-      <div className="grid g2 gap">
-        <ReqSummary area="Marketing" />
-        <ReqSummary area="Tecnología" />
-      </div>
-
-      <div className="grid g2 gap">
-        <Card
-          title="Inteligencia de abastecimiento"
-          action={<LinkButton onClick={() => navigate('catalogUpdates')}>Ver costos</LinkButton>}
-        >
-          <MiniStats
-            items={[
-              { value: db.products.length, label: 'Productos' },
-              { value: alerts.length, label: 'Costos modificados', alert: true },
-              { value: db.products.filter((p) => isStale(p, db.settings.days)).length, label: 'Por actualizar' },
-            ]}
+          <Metric
+            label="Ventas facturadas"
+            value={money(sum(invoiced, netInvoice))}
+            detail="Comprobantes adjuntos de prueba"
+            icon="receipt"
           />
-          {alerts.slice(0, 3).map((a) => (
-            <RowLine key={a.id} label={a.name}>
-              <Flag color="red">
-                {money(a.old)} → {money(a.new)}
-              </Flag>
-            </RowLine>
-          ))}
-        </Card>
+          <Metric
+            label="Ventas cobradas"
+            value={money(sum(sales, netPaid))}
+            detail="Cobros registrados"
+            icon="wallet"
+          />
+          {showCosts && (
+            <Metric
+              label="Margen estimado"
+              value={money(sum(sales, (s) => s.amount - s.cost))}
+              detail="Antes de otros costos e impuestos"
+              icon="pie"
+            />
+          )}
+        </div>
+      )}
+
+      <div className="grid g2 gap">
+        {showSales && (
+          <Card title="Ventas por canal" action={<GoLink to="crm">Ver CRM</GoLink>}>
+            {channels.map((channel, i) => {
+              const amount = sum(
+                sales.filter((s) => s.channel === channel),
+                (s) => s.amount,
+              )
+              return (
+                <Bar
+                  key={channel}
+                  label={channel}
+                  value={money(amount)}
+                  percent={totalSales ? (amount / totalSales) * 100 : 0}
+                  tone={channelTones[i]}
+                />
+              )
+            })}
+          </Card>
+        )}
+        {canView('campaigns') && (
+          <Card
+            title="Generación de demanda"
+            action={<GoLink to="campaigns">Campañas</GoLink>}
+          >
+            <MiniStats
+              items={[
+                { value: money(spend), label: 'Pauta' },
+                { value: sum(db.campaigns, (c) => c.leads), label: 'Leads' },
+                { value: `${num(spend ? attributed / spend : 0)}×`, label: 'ROAS demo' },
+              ]}
+            />
+            {showSales && (
+              <>
+                <RowLine label="Prospectos en CRM">
+                  <b>{openSales.filter((s) => s.stage === SALE_STAGE.prospect).length}</b>
+                </RowLine>
+                <RowLine label="Cotizaciones activas">
+                  <b>
+                    {money(
+                      sum(
+                        openSales.filter((s) => s.stage === SALE_STAGE.quote),
+                        (s) => s.amount,
+                      ),
+                    )}
+                  </b>
+                </RowLine>
+              </>
+            )}
+          </Card>
+        )}
+      </div>
+
+      <div className="grid g2 gap">
+        {canView('marketing') && <ReqSummary area="Marketing" />}
+        {canView('technology') && <ReqSummary area="Tecnología" />}
+      </div>
+
+      <div className="grid g2 gap">
+        {canView('catalogUpdates') && (
+          <Card
+            title="Inteligencia de abastecimiento"
+            action={<GoLink to="catalogUpdates">Ver costos</GoLink>}
+          >
+            <MiniStats
+              items={[
+                { value: db.products.length, label: 'Productos' },
+                { value: alerts.length, label: 'Costos modificados', alert: true },
+                { value: db.products.filter((p) => isStale(p, db.settings.days)).length, label: 'Por actualizar' },
+              ]}
+            />
+            {alerts.slice(0, 3).map((a) => (
+              <RowLine key={a.id} label={a.name}>
+                <Flag color="red">
+                  {money(a.old)} → {money(a.new)}
+                </Flag>
+              </RowLine>
+            ))}
+          </Card>
+        )}
         <Card
           title="Alertas y aprobaciones"
-          action={<LinkButton onClick={() => navigate('inbox')}>Ver bandeja</LinkButton>}
+          action={<GoLink to="inbox">Ver bandeja</GoLink>}
         >
           <RowLine label="Requerimientos atrasados">
             <Flag color="red">{requirements.late} pendientes</Flag>
@@ -146,11 +169,13 @@ export function DashboardPage() {
           <RowLine label="Requerimientos por aprobar">
             <Flag color="yellow">{requirements.approval} pendientes</Flag>
           </RowLine>
-          <RowLine label="Productos con margen bajo">
-            <Flag color="yellow">
-              {db.products.filter((p) => margin(p) < db.settings.margin).length} productos
-            </Flag>
-          </RowLine>
+          {showCosts && (
+            <RowLine label="Productos con margen bajo">
+              <Flag color="yellow">
+                {db.products.filter((p) => margin(p) < db.settings.margin).length} productos
+              </Flag>
+            </RowLine>
+          )}
           <RowLine label="Pedidos en seguimiento">
             <Flag color="blue">
               {openSales.filter((s) => s.stage >= SALE_STAGE.dispatch && s.stage <= SALE_STAGE.delivery).length}{' '}
@@ -160,10 +185,11 @@ export function DashboardPage() {
         </Card>
       </div>
 
-      <Card
+      {canView('financialApprovals') && (
+        <Card
         title="Control financiero"
         className="gap"
-        action={<LinkButton onClick={() => navigate('financialApprovals')}>Ver aprobaciones</LinkButton>}
+        action={<GoLink to="financialApprovals">Ver aprobaciones</GoLink>}
       >
         <RowLine label="Clientes con ficha completa">
           <b>{db.customers.filter((c) => !customerError(c)).length}</b>
@@ -180,14 +206,17 @@ export function DashboardPage() {
           <Flag color="red">{db.sales.filter(isOverdue).length} operaciones</Flag>
         </RowLine>
       </Card>
+      )}
 
-      <Card
+      {canView('team') && (
+        <Card
         title="Equipo y productividad"
         className="gap"
-        action={<LinkButton onClick={() => navigate('team')}>Ver colaboradores</LinkButton>}
+        action={<GoLink to="team">Ver colaboradores</GoLink>}
       >
         <TeamTable members={featuredTeam} />
       </Card>
+      )}
     </>
   )
 }

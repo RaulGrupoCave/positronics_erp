@@ -2,6 +2,8 @@ import { useState, type SubmitEvent } from 'react'
 import { Button, Field, Panel, SelectField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { LINK_PURPOSE, linkPurposes } from '../data/constants'
+import { ROLE } from '../data/users'
+import { needSale } from '../services/permissions'
 import { addPaymentLink, linkError, pendingAdvance } from '../services/payments'
 import { saleBalance } from '../services/sales'
 import { iso } from '../utils/dates'
@@ -9,7 +11,7 @@ import { money, round } from '../utils/format'
 import { formValues } from '../utils/forms'
 
 export function PaymentLinkPanel({ saleId }: { saleId: string }) {
-  const { db, save, openOverlay } = useErp()
+  const { db, allData, save, openOverlay } = useErp()
   const [purpose, setPurpose] = useState<string>(LINK_PURPOSE.balance)
   const [error, setError] = useState('')
   const sale = db.sales.find((s) => s.id === saleId)
@@ -24,12 +26,12 @@ export function PaymentLinkPanel({ saleId }: { saleId: string }) {
     e.preventDefault()
     const values = formValues(e.currentTarget)
     const link = { purpose, amount: round(Number(values.amount)), until: values.until }
-    const problem = linkError(db, sale, link)
+    const problem = linkError(allData, sale, link)
     if (problem) {
       setError(problem)
       return
     }
-    save((draft) => {
+    save(needSale(saleId, ROLE.sales, ROLE.finance), (draft) => {
       const target = draft.sales.find((s) => s.id === saleId)
       if (target) addPaymentLink(target, link)
     }, 'Solicitud registrada. Kushki está pendiente de integración.')

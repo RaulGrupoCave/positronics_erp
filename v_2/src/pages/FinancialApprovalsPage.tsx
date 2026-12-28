@@ -1,11 +1,12 @@
-import { Button, Card, DataTable, Flag, PageTitle } from '../components/ui'
+import { OpenButton } from '../components/shared/Access'
+import { Card, DataTable, Flag, PageTitle } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { APPROVED, SALE_STAGE } from '../data/constants'
-import { money } from '../utils/format'
 import { saleBalance } from '../services/sales'
+import { money } from '../utils/format'
 
 export function FinancialApprovalsPage() {
-  const { db, openOverlay } = useErp()
+  const { db } = useErp()
   return (
     <>
       <PageTitle
@@ -25,9 +26,9 @@ export function FinancialApprovalsPage() {
                 s.finance.mode,
                 money(saleBalance(s)),
                 <Flag color={s.finance.status === APPROVED ? 'green' : 'yellow'}>{s.finance.status}</Flag>,
-                <Button variant="small" onClick={() => openOverlay({ type: 'finance-form', saleId: s.id })}>
+                <OpenButton variant="small" overlay={{ type: 'finance-form', saleId: s.id }}>
                   Revisar
-                </Button>,
+                </OpenButton>,
               ],
             }))}
         />

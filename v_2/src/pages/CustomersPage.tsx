@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { Button, Card, DataTable, Flag, MainCell, PageTitle, SearchBox } from '../components/ui'
+import { OpenButton } from '../components/shared/Access'
+import { Card, DataTable, Flag, MainCell, PageTitle, SearchBox } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { COMPANY } from '../data/constants'
 import { customerError, taxIdLabel } from '../services/customers'
 import { normalize } from '../utils/format'
 
 export function CustomersPage({ corporate = false }: { corporate?: boolean }) {
-  const { db, openOverlay } = useErp()
+  const { db } = useErp()
   const [search, setSearch] = useState('')
   const customers = db.customers.filter(
     (c) =>
@@ -20,9 +21,9 @@ export function CustomersPage({ corporate = false }: { corporate?: boolean }) {
         title={corporate ? 'Clientes corporativos' : 'Clientes'}
         subtitle="Ficha maestra de facturación y entrega · solo datos de prueba"
       >
-        <Button variant="primary" icon="plus" onClick={() => openOverlay({ type: 'customer-form' })}>
+        <OpenButton variant="primary" icon="plus" overlay={{ type: 'customer-form' }}>
           Nuevo cliente
-        </Button>
+        </OpenButton>
       </PageTitle>
       <Card title="Base de clientes">
         <div className="filters">
@@ -45,9 +46,9 @@ export function CustomersPage({ corporate = false }: { corporate?: boolean }) {
                 c.email,
                 c.owner,
                 <Flag color={complete ? 'green' : 'red'}>{complete ? 'Completa' : 'Incompleta'}</Flag>,
-                <Button variant="small" onClick={() => openOverlay({ type: 'customer-detail', id: c.id })}>
+                <OpenButton variant="small" overlay={{ type: 'customer-detail', id: c.id }}>
                   Abrir
-                </Button>,
+                </OpenButton>,
               ],
             }
           })}

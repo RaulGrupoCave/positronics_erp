@@ -1,4 +1,5 @@
-import { Button, Card, DataTable, Metric, PageTitle } from '../components/ui'
+import { OpenButton } from '../components/shared/Access'
+import { Card, DataTable, Metric, PageTitle } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { viewTitle } from '../data/navigation'
 import { confirmedSales, isClosed } from '../services/sales'
@@ -24,7 +25,7 @@ const modes: Record<FinanceMode, ModeConfig> = {
 }
 
 export function FinancePage({ mode }: { mode: FinanceMode }) {
-  const { db, openOverlay } = useErp()
+  const { db } = useErp()
   const { heading, include, balance } = modes[mode]
   const sales = confirmedSales(db.sales)
   const amount = sum(sales, (s) => s.amount)
@@ -69,9 +70,9 @@ export function FinancePage({ mode }: { mode: FinanceMode }) {
               money(s.cost),
               money(s.paid),
               money(balance(s)),
-              <Button variant="small" onClick={() => openOverlay({ type: 'sale-detail', id: s.id })}>
+              <OpenButton variant="small" overlay={{ type: 'sale-detail', id: s.id }}>
                 Abrir
-              </Button>,
+              </OpenButton>,
             ],
           }))}
         />

@@ -2,6 +2,8 @@ import { useState, type SubmitEvent } from 'react'
 import { CustomerCard } from '../components/shared/CustomerCard'
 import { Button, Field, FileField, KeyValue, Panel, SelectField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { ROLE } from '../data/users'
+import { needSale } from '../services/permissions'
 import { invoiceBlock, invoiceError, registerInvoice } from '../services/payments'
 import { hasInvoice, INVOICE_ATTACHED, INVOICE_REQUESTED, saleCustomer } from '../services/sales'
 import { dateTimeLabel } from '../utils/dates'
@@ -37,7 +39,7 @@ export function InvoiceFormPanel({ saleId }: { saleId: string }) {
       const [file] = await readAttachments(files)
       // La lectura del archivo es asíncrona: se valida otra vez con los datos más recientes.
       let conflict = ''
-      save((draft) => {
+      save(needSale(saleId, ROLE.finance), (draft) => {
         const target = draft.sales.find((s) => s.id === saleId)
         conflict = target ? invoiceError(draft, target, values, file?.name) : 'La operación ya no existe.'
         if (target && !conflict) registerInvoice(draft, target, values, file)

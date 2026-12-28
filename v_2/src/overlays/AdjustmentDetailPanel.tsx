@@ -2,6 +2,8 @@ import { useState, type SubmitEvent } from 'react'
 import { Button, KeyValue, Panel, PanelSection, SelectField, TextAreaField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { ADJUSTMENT_REQUESTED, adjustmentDecisions } from '../data/constants'
+import { needAdjustmentDecision } from '../services/permissions'
+import { authorName } from '../services/audit'
 import { reviewAdjustment, reviewError } from '../services/adjustments'
 import { netInvoice, netPaid } from '../services/sales'
 import { dateTimeLabel } from '../utils/dates'
@@ -9,12 +11,13 @@ import { money } from '../utils/format'
 import { formValues } from '../utils/forms'
 
 export function AdjustmentDetailPanel({ saleId, id }: { saleId: string; id: string }) {
-  const { db, save, openOverlay } = useErp()
+  const { db, allData, user, save, openOverlay } = useErp()
   const [error, setError] = useState('')
   const sale = db.sales.find((s) => s.id === saleId)
   const adjustment = sale?.adjustments.find((a) => a.id === id)
   if (!sale || !adjustment) return null
-  const { type, amount, status, reason, at, evidence, reviewed } = adjustment
+  const { type, amount, status, reason, at, evidence, reviewed, requestedBy, reviewedBy } = adjustment
+  const denied = needAdjustmentDecision(saleId, id)(allData, user)
 
   const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -25,7 +28,7 @@ export function AdjustmentDetailPanel({ saleId, id }: { saleId: string; id: stri
       setError(problem)
       return
     }
-    save((draft) => {
+    save(needAdjustmentDecision(saleId, id), (draft) => {
       const target = draft.sales.find((s) => s.id === saleId)
       if (target && !reviewError(target, id, decision)) reviewAdjustment(target, id, decision)
     }, 'Decisión de prueba registrada.')
@@ -40,7 +43,9 @@ export function AdjustmentDetailPanel({ saleId, id }: { saleId: string; id: stri
         <KeyValue label="Factura neta (demo)" value={money(netInvoice(sale))} />
         <KeyValue label="Cobrado neto (demo)" value={money(netPaid(sale))} />
         <KeyValue label="Solicitado" value={dateTimeLabel(at)} />
+        <KeyValue label="Solicitado por" value={authorName(db, requestedBy)} />
         {reviewed && <KeyValue label="Decidido" value={dateTimeLabel(reviewed)} />}
+        {reviewed && <KeyValue label="Decidido por" value={authorName(db, reviewedBy)} />}
       </div>
       <PanelSection title="Motivo">
         <p>{reason}</p>
@@ -50,7 +55,8 @@ export function AdjustmentDetailPanel({ saleId, id }: { saleId: string; id: stri
           <p>{evidence}</p>
         </PanelSection>
       )}
-      {status === ADJUSTMENT_REQUESTED && (
+      {status === ADJUSTMENT_REQUESTED && denied && <p className="callout neutral gap">{denied}</p>}
+      {status === ADJUSTMENT_REQUESTED && !denied && (
         <PanelSection title="Decisión">
           <p className="callout">Simulación: no modifica comprobantes reales ni mueve dinero.</p>
           <form className="gap" onSubmit={onSubmit}>

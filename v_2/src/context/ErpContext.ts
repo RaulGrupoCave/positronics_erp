@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { Guard } from '../services/permissions'
 import type {
   CrmViewMode,
   Database,
@@ -9,13 +10,26 @@ import type {
   Sale,
   SaleDoc,
   Theme,
+  User,
   ViewId,
 } from '../types'
 
 export interface ErpContextValue {
+  /** Datos para mostrar: solo incluye las ventas que puede ver el usuario actual. */
   db: Database
-  /** Modifica una copia de la base, la guarda y muestra el mensaje si se pudo persistir. */
-  save: (mutate: (draft: Database) => void, message: string) => void
+  /** Todos los datos. Solo para validar reglas que dependen de otras ventas, como cupos o referencias. */
+  allData: Database
+  /**
+   * Comprueba el permiso, modifica una copia de todos los datos, registra el autor y la guarda.
+   * Si no hay permiso, muestra el motivo, no cambia nada y devuelve falso.
+   */
+  save: (guard: Guard, mutate: (draft: Database) => void, message: string) => boolean
+
+  /** Usuario elegido en «Ver como… (demo)». */
+  user: User
+  viewAs: (id: string) => void
+  can: (guard: Guard) => boolean
+  canView: (view: ViewId) => boolean
   resetDatabase: () => void
 
   view: ViewId

@@ -1,8 +1,10 @@
 import type { SubmitEvent } from 'react'
 import { Button, Field, FileField, Panel, SelectField, TextAreaField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
-import { departments, ownerOptions, UNASSIGNED } from '../data/constants'
+import { departments, UNASSIGNED } from '../data/constants'
+import { anyone, isCoordinator } from '../services/permissions'
 import { addLog } from '../services/sales'
+import { ownerOptions } from '../services/users'
 import type { Requirement } from '../types'
 import { iso, stamp } from '../utils/dates'
 import { readAttachments, tooLarge } from '../utils/files'
@@ -10,7 +12,7 @@ import { uid } from '../utils/format'
 import { formFiles, formValues } from '../utils/forms'
 
 export function ReqNewPanel() {
-  const { view, save, notify, closeOverlay } = useErp()
+  const { db, user, view, save, notify, closeOverlay } = useErp()
   const defaultArea = view === 'technology' || view === 'support' ? 'Tecnología' : 'Marketing'
 
   const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
@@ -42,7 +44,7 @@ export function ReqNewPanel() {
         attachments: await readAttachments(files),
       }
       addLog(request, `Solicitud registrada por ${request.from}.`)
-      save((draft) => draft.requests.unshift(request), 'Requerimiento registrado.')
+      save(anyone, (draft) => draft.requests.unshift(request), 'Requerimiento registrado.')
       closeOverlay()
     } catch {
       notify('No se pudieron leer los archivos adjuntos.')
@@ -57,8 +59,8 @@ export function ReqNewPanel() {
           <SelectField
             label="Gerencia solicitante"
             name="from"
-            options={departments}
-            defaultValue="Comercial"
+            options={isCoordinator(user) ? departments : [user.department]}
+            defaultValue={user.department}
           />
           <SelectField
             label="Gerencia destinataria"
@@ -75,7 +77,7 @@ export function ReqNewPanel() {
           />
           <SelectField label="Prioridad" name="priority" options={['Normal', 'Alta', 'Crítica']} />
           <Field label="Fecha requerida" name="due" type="date" required defaultValue={iso(3)} />
-          <SelectField label="Responsable propuesto" name="owner" options={ownerOptions} />
+          <SelectField label="Responsable propuesto" name="owner" options={ownerOptions(db)} />
           <TextAreaField label="Descripción y objetivo" name="description" />
           <FileField label="Referencias y archivos opcionales" name="attachments" />
         </div>

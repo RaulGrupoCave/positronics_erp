@@ -1,8 +1,8 @@
 import { useState } from 'react'
+import { OpenButton } from '../components/shared/Access'
 import { ReqBoard } from '../components/shared/ReqBoard'
 import { ReqTable } from '../components/shared/ReqTable'
 import {
-  Button,
   Card,
   DataTable,
   FilterSelect,
@@ -13,9 +13,10 @@ import {
   ViewTabs,
 } from '../components/ui'
 import { useErp } from '../context/ErpContext'
-import { departments, team } from '../data/constants'
+import { departments } from '../data/constants'
 import { reqViewOptions } from '../data/viewOptions'
 import { isLate, isOpen, reqStats } from '../services/requirements'
+import { visibleTeam } from '../services/users'
 import type { ReqArea, Requirement } from '../types'
 import { matches, num, unique } from '../utils/format'
 
@@ -39,7 +40,7 @@ function pageTitle(area?: ReqArea, supportOnly?: boolean) {
 }
 
 export function RequirementsPage({ area, supportOnly = false }: RequirementsPageProps) {
-  const { db, openOverlay, reqViews, setReqView } = useErp()
+  const { db, reqViews, setReqView } = useErp()
   const [search, setSearch] = useState('')
   const [from, setFrom] = useState('Todas')
   const [status, setStatus] = useState('Todos')
@@ -66,9 +67,9 @@ export function RequirementsPage({ area, supportOnly = false }: RequirementsPage
             : 'Solicitudes de cualquier gerencia a cualquier otra gerencia.'
         }
       >
-        <Button variant="primary" icon="plus" onClick={() => openOverlay({ type: 'req-new' })}>
+        <OpenButton variant="primary" icon="plus" overlay={{ type: 'req-new' }}>
           Nuevo requerimiento
-        </Button>
+        </OpenButton>
       </PageTitle>
 
       <div className="grid g4">
@@ -113,7 +114,7 @@ export function RequirementsPage({ area, supportOnly = false }: RequirementsPage
         <Card title="Rendimiento por colaborador" className="gap">
           <DataTable
             heads={['Colaborador', 'Activos', 'Atrasados', 'Entregados', 'A tiempo', 'Duración promedio']}
-            rows={team
+            rows={visibleTeam(db)
               .filter((m) => m.department === area)
               .map(({ name }) => {
                 const s = reqStats(all.filter((r) => r.owner === name))

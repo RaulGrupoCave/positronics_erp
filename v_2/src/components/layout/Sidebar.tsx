@@ -1,12 +1,13 @@
 import { useErp } from '../../context/ErpContext'
 import { navigation, type NavGroup, type NavItem } from '../../data/navigation'
-import { notificationCount } from '../../services/requirements'
+import { notificationCount } from '../../services/workload'
+import { initials } from '../../utils/format'
 import { Icon } from '../ui'
 
 function NavButton({ item }: { item: NavItem }) {
-  const { db, view, navigate, openOverlay, setSidebarOpen } = useErp()
+  const { db, user, view, navigate, openOverlay, setSidebarOpen } = useErp()
   const isActive = view === item.id
-  const count = item.id === 'inbox' ? notificationCount(db) : 0
+  const count = item.id === 'inbox' ? notificationCount(db, user) : 0
 
   const onClick = () => {
     if (item.id === 'requestNew') {
@@ -59,7 +60,10 @@ function NavSection({ group, id }: { group: NavGroup; id: string }) {
 }
 
 export function Sidebar() {
-  const { sidebarOpen, setSidebarOpen } = useErp()
+  const { user, canView, sidebarOpen, setSidebarOpen } = useErp()
+  const groups = navigation
+    .map((group) => ({ ...group, items: group.items.filter((i) => i.id === 'requestNew' || canView(i.id)) }))
+    .filter((group) => group.items.length)
   return (
     <>
       <aside className={sidebarOpen ? 'sidebar open' : 'sidebar'}>
@@ -70,15 +74,15 @@ export function Sidebar() {
           </div>
           <div className="erp-mark">ERP</div>
         </div>
-        {navigation.map((group, i) => (
+        {groups.map((group, i) => (
           <NavSection key={group.name} group={group} id={`nav-group-${i}`} />
         ))}
         <div className="side-foot">
-          <div className="avatar">CC</div>
+          <div className="avatar">{initials(user.name)}</div>
           <div>
-            <strong>Carlos Cárdenas</strong>
+            <strong>{user.name}</strong>
             <br />
-            Coordinación General
+            {user.role}
           </div>
         </div>
       </aside>

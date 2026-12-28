@@ -25,7 +25,8 @@ Este documento permite que cualquier agente o persona continúe el desarrollo si
 | A5 | Reglas de avance entre etapas | Terminada | Persona: aprobada el 2026-12-28 |
 | A6 | Ajustes, comisiones, alertas y textos | Terminada | Persona: aprobada el 2026-12-28. Raul: reembolsos simulados, aprobados el 2026-12-28 |
 | A7 | Comprobación de igualdad | Terminada | Persona: aprobada el 2026-12-28. Raul: falta decidir la publicación |
-| B | Mejoras de la demostración | No iniciar | Terminar la Parte A |
+| B0 | Usuarios y roles de demostración | Hecha, falta que la persona la apruebe en pantalla | Raul: aprobada el 2026-12-28 en `AGENTS.md` |
+| B1–B8 | Mejoras de la demostración | No iniciar | Terminar la Parte A |
 | C | Producción | No iniciar | Diseño de Raul |
 
 Estados posibles: Pendiente, En curso, En revisión, Terminada, Bloqueada (indica el motivo).
@@ -383,6 +384,7 @@ No existen en ninguna de las dos versiones. Acordar el orden con la persona.
 
 | Bloque | Contenido |
 |---|---|
+| B0. Usuarios y roles | Fichas de usuario (demo), permisos por rol, selector «Ver como… (demo)», autor en los historiales y nadie aprueba lo que solicitó. Sin contraseñas: no protege los datos |
 | B1. Ventas | Origen del lead, control de margen mínimo, reasignar asesor, devolver a una etapa anterior con motivo |
 | B2. Compras | Confirmación del proveedor, faltantes, entregas parciales, obligaciones y vencimientos |
 | B3. Logística | Recepciones y movimientos de bodega, rutas B2C y B2B, seguimiento, evidencia y entregas parciales |
@@ -424,3 +426,4 @@ La fuente de los requisitos es «POSI ERP - Documento maestro de arquitectura y 
 | 2026-12-28 | A5 | Reglas de avance reunidas en `services/stages.ts`, aviso en el expediente con lo que falta para avanzar y adjunto opcional en la etapa 8 | `pnpm build` y `pnpm lint`; reglas comprobadas una a una; en pantalla: venta de ejemplo de contado, de vincular la ficha en la etapa 6 al cierre, archivo grande y doble clic; tema claro en escritorio y oscuro en móvil | Nada; aprobada por la persona. Los recorridos completos con anticipo, crédito y convenio quedan para A7 |
 | 2026-12-28 | A6 | Ajustes con solicitud y decisión, pantallas «Anulaciones y notas de crédito», «Devoluciones y reembolsos» y «Metas y comisiones», control financiero en el dashboard, alertas en la bandeja y textos. Las ventas canceladas quedan bloqueadas y los ajustes que cambian el saldo revocan los enlaces pendientes | `pnpm build` y `pnpm lint`; 36 comprobaciones de reglas; en pantalla: reembolso rechazado y confirmado, importe de más, cancelación comercial, doble clic, 43 opciones de menú; tema claro y oscuro, escritorio y móvil | Aprobada por la persona. Notas de crédito y anulaciones: reglas comprobadas, recorrido en pantalla pendiente para A7 |
 | 2026-12-28 | A7 | Comparación con la referencia: los mismos pasos y datos inventados en ambas versiones. No hizo falta cambiar código | `pnpm build` y `pnpm lint`; 43 opciones de menú en el mismo orden; ventas de contado con dos proveedores, anticipo, crédito, convenio y cupo; cambio de cotización; ajustes; totales de 27 pantallas; documentos impresos; respaldo de cada versión sin pérdidas; Excel, búsqueda y tamaños de letra; tema claro, oscuro y móvil. Los pasos se ejecutaron con un guion que pulsa los botones y rellena los formularios | Aprobada por la persona. Publicación: la decide Raul; antes, volver a pedir respaldos |
+| 2026-12-28 | B0 | Usuarios de demostración, ocho roles, selector «Ver como… (demo)», menú, botones y guardado según el rol, cada asesor ve solo sus ventas, costos ocultos, autor en los historiales y separación entre quien solicita y quien aprueba | `pnpm build` y `pnpm lint`; 39 comprobaciones de reglas; en pantalla, con un guion: todas las opciones de menú con ocho usuarios, una venta de contado hasta el cierre pasando por Comercial, Compras, Financiero y Bodega, un ajuste, una publicación y un requerimiento; tema claro, oscuro y móvil | Aprobación de la persona. Falta registrar el autor en catálogo, clientes, convenios, campañas y configuración |

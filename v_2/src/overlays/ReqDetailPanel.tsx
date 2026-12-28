@@ -13,9 +13,12 @@ import {
   Timeline,
 } from '../components/ui'
 import { useErp } from '../context/ErpContext'
-import { ownerOptions, REQ_STAGE, reqStages, UNASSIGNED } from '../data/constants'
+import { REQ_STAGE, reqStages, UNASSIGNED } from '../data/constants'
 import { isOpen } from '../services/requirements'
 import { addLog } from '../services/sales'
+import { ownerOptions } from '../services/users'
+import { authorName } from '../services/audit'
+import { managesArea, needRequestAdvance, needRequestComment, type Guard } from '../services/permissions'
 import type { Requirement } from '../types'
 import { dateLabel, daysSince, iso, stamp } from '../utils/dates'
 import { readAttachments, tooLarge } from '../utils/files'
@@ -23,8 +26,8 @@ import { formFiles, formValues } from '../utils/forms'
 
 function useUpdateRequest(id: string) {
   const { save, openOverlay } = useErp()
-  return (mutate: (request: Requirement) => void, message: string) => {
-    save((draft) => {
+  return (guard: Guard, mutate: (request: Requirement) => void, message: string) => {
+    save(guard, (draft) => {
       const request = draft.requests.find((r) => r.id === id)
       if (request) mutate(request)
     }, message)
@@ -33,7 +36,9 @@ function useUpdateRequest(id: string) {
 }
 
 function AdvanceForm({ request }: { request: Requirement }) {
-  const { notify } = useErp()
+  const { db, user, notify } = useErp()
+  const assigns = managesArea(user, request.to)
+  const guard = needRequestAdvance(request.id)
   const update = useUpdateRequest(request.id)
   const submitLabel =
     request.stage === REQ_STAGE.finalApproval
@@ -44,7 +49,10 @@ function AdvanceForm({ request }: { request: Requirement }) {
 
   const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const { owner, due, comment } = formValues(e.currentTarget)
+    const values = formValues(e.currentTarget)
+    const { due, comment } = values
+    // Solo la gerencia cambia al responsable; para los demás el campo está bloqueado.
+    const owner = assigns ? values.owner : request.owner || UNASSIGNED
     if (request.stage === REQ_STAGE.assignment && owner === UNASSIGNED) {
       notify('Asigna un responsable antes de ejecutar.')
       return
@@ -53,7 +61,7 @@ function AdvanceForm({ request }: { request: Requirement }) {
       notify('Justifica el cambio de fecha comprometida.')
       return
     }
-    update((r) => {
+    update(guard, (r) => {
       r.requestedDue = r.requestedDue || r.due
       if (due !== r.due) addLog(r, `Deadline modificado: ${dateLabel(r.due)} → ${dateLabel(due)}`)
       r.owner = owner === UNASSIGNED ? '' : owner
@@ -69,7 +77,7 @@ function AdvanceForm({ request }: { request: Requirement }) {
   }
 
   const requestCorrections = () =>
-    update((r) => {
+    update(guard, (r) => {
       r.stage = REQ_STAGE.execution
       r.corrections = (r.corrections ?? 0) + 1
       addLog(r, 'Corrección solicitada. Vuelve a ejecución.')
@@ -81,8 +89,9 @@ function AdvanceForm({ request }: { request: Requirement }) {
         <SelectField
           label="Responsable"
           name="owner"
-          options={ownerOptions}
+          options={ownerOptions(db, request.owner)}
           defaultValue={request.owner || UNASSIGNED}
+          disabled={!assigns}
         />
         <Field label="Fecha comprometida" name="due" type="date" required defaultValue={request.due} />
         <TextAreaField label="Comentario de avance / aprobación" name="comment" />
@@ -117,7 +126,7 @@ function NoteForm({ request }: { request: Requirement }) {
     }
     try {
       const attachments = await readAttachments(files)
-      update((r) => {
+      update(needRequestComment(request.id), (r) => {
         r.attachments = [...(r.attachments ?? []), ...attachments]
         addLog(r, note || 'Archivo adjuntado.')
       }, 'Actividad registrada.')
@@ -138,10 +147,11 @@ function NoteForm({ request }: { request: Requirement }) {
 }
 
 export function ReqDetailPanel({ id }: { id: string }) {
-  const { db } = useErp()
+  const { db, allData, user, can } = useErp()
   const request = db.requests.find((r) => r.id === id)
   if (!request) return null
   const attachments = request.attachments ?? []
+  const denied = needRequestAdvance(id)(allData, user)
 
   return (
     <Panel title={request.title} subtitle={`${request.id} · ${request.from} → ${request.to}`}>
@@ -151,6 +161,7 @@ export function ReqDetailPanel({ id }: { id: string }) {
         <KeyValue label="Fecha requerida" value={dateLabel(request.requestedDue || request.due)} />
         <KeyValue label="Deadline comprometido" value={dateLabel(request.due)} />
         <KeyValue label="Responsable" value={request.owner || UNASSIGNED} />
+        <KeyValue label="Solicitado por" value={authorName(db, request.createdBy)} />
         <KeyValue label="Prioridad" value={request.priority} />
         <KeyValue label="Tiempo transcurrido" value={`${daysSince(request.created)} días`} />
       </div>
@@ -159,7 +170,11 @@ export function ReqDetailPanel({ id }: { id: string }) {
       </PanelSection>
       <PanelSection title="Acciones">
         {isOpen(request) ? (
-          <AdvanceForm request={request} />
+          denied ? (
+            <p className="callout neutral">{denied}</p>
+          ) : (
+            <AdvanceForm request={request} />
+          )
         ) : (
           <p className="callout neutral">
             Entregado el {dateLabel(request.closed)}. El historial permanece disponible.
@@ -177,7 +192,7 @@ export function ReqDetailPanel({ id }: { id: string }) {
         {!attachments.length && <p className="secondary">Sin archivos adjuntos.</p>}
       </PanelSection>
       <PanelSection title="Comunicación e historial">
-        <NoteForm request={request} />
+        {can(needRequestComment(id)) && <NoteForm request={request} />}
         <Timeline log={request.log} />
       </PanelSection>
     </Panel>

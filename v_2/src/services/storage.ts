@@ -6,6 +6,7 @@ import { completeDatabase } from './migration'
 export const DB_KEY = 'posi-erp-v1-2026'
 const THEME_KEY = 'posi-erp-theme-v1'
 const GROUPS_KEY = 'posi-erp-nav-v3'
+const USER_KEY = 'posi-erp-user-v1'
 const CRM_VIEW_KEY = 'posi-erp-crm-view-v3'
 
 function read(key: string): string | null {
@@ -44,6 +45,10 @@ export const saveDatabase = (db: Database) => write(DB_KEY, JSON.stringify(db))
 
 export const loadTheme = (): Theme => (read(THEME_KEY) === 'dark' ? 'dark' : 'light')
 export const saveTheme = (theme: Theme) => write(THEME_KEY, theme)
+
+/** Usuario elegido en «Ver como… (demo)». Es una preferencia de este navegador, no una sesión. */
+export const loadUserId = () => read(USER_KEY) ?? ''
+export const saveUserId = (id: string) => write(USER_KEY, id)
 
 export function loadCrmView(): CrmViewMode {
   const value = read(CRM_VIEW_KEY)

@@ -1,16 +1,17 @@
+import { GoButton, GoLink } from '../components/shared/Access'
 import { ProductTable } from '../components/shared/ProductTable'
 import { ReqTable } from '../components/shared/ReqTable'
-import { Button, Card, LinkButton, PageTitle } from '../components/ui'
+import { Card, PageTitle } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 
 export function EcommercePage() {
-  const { db, navigate } = useErp()
+  const { db } = useErp()
   return (
     <>
       <PageTitle title="Ecommerce" subtitle="Catálogo electrónico y requerimientos de publicación">
-        <Button variant="primary" icon="package" onClick={() => navigate('products')}>
+        <GoButton variant="primary" icon="package" to="products">
           Ver catálogo
-        </Button>
+        </GoButton>
       </PageTitle>
       <Card title="Productos para sincronización">
         <ProductTable products={db.products} />
@@ -18,7 +19,7 @@ export function EcommercePage() {
       <Card
         title="Requerimientos de Ecommerce"
         className="gap"
-        action={<LinkButton onClick={() => navigate('technology')}>Control de Tecnología</LinkButton>}
+        action={<GoLink to="technology">Control de Tecnología</GoLink>}
       >
         <ReqTable requests={db.requests.filter((r) => r.to === 'Tecnología' && r.type === 'Ecommerce')} />
       </Card>

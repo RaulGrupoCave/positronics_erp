@@ -1,19 +1,22 @@
+import { GoLink, OpenButton } from '../components/shared/Access'
 import { CostAlertsTable } from '../components/shared/CostAlertsTable'
 import { ReqTable } from '../components/shared/ReqTable'
-import { Button, Card, DataTable, Flag, LinkButton, PageTitle, RowLine } from '../components/ui'
+import { Card, DataTable, Flag, PageTitle, RowLine } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { isDueSoon, isLate, needsApproval } from '../services/requirements'
 import { isOverdue, pendingAdjustments } from '../services/sales'
+import { concernsUser } from '../services/workload'
 import { dateLabel } from '../utils/dates'
 
 export function InboxPage() {
-  const { db, navigate, openOverlay } = useErp()
+  const { db, user, canView } = useErp()
   return (
     <>
       <PageTitle title="Bandeja de entrada" subtitle="Alertas, vencimientos y aprobaciones del ERP" />
-      <Card
+      {canView('financialApprovals') && (
+        <Card
         title="Alertas financieras"
-        action={<LinkButton onClick={() => navigate('financialApprovals')}>Ver aprobaciones</LinkButton>}
+        action={<GoLink to="financialApprovals">Ver aprobaciones</GoLink>}
       >
         <RowLine label="Ajustes pendientes">
           <Flag color="yellow">{db.sales.flatMap(pendingAdjustments).length} solicitudes</Flag>
@@ -22,17 +25,25 @@ export function InboxPage() {
           <Flag color="red">{db.sales.filter(isOverdue).length} operaciones</Flag>
         </RowLine>
       </Card>
+      )}
       <Card title="Requerimientos que requieren atención" className="gap">
-        <ReqTable requests={db.requests.filter((r) => isLate(r) || isDueSoon(r) || needsApproval(r))} />
+        <ReqTable
+          requests={db.requests.filter(
+            (r) => concernsUser(user, r) && (isLate(r) || isDueSoon(r) || needsApproval(r)),
+          )}
+        />
       </Card>
-      <Card
+      {canView('catalogUpdates') && (
+        <Card
         title="Costos de compra y envío"
         className="gap"
-        action={<LinkButton onClick={() => navigate('catalogUpdates')}>Actualizar catálogo</LinkButton>}
+        action={<GoLink to="catalogUpdates">Actualizar catálogo</GoLink>}
       >
         <CostAlertsTable />
       </Card>
-      <Card title="Cronopost pendiente de aprobación" className="gap">
+      )}
+      {canView('cronopost') && (
+        <Card title="Cronopost pendiente de aprobación" className="gap">
         <DataTable
           heads={['Publicación', 'Fecha', 'Estado', '']}
           rows={db.posts
@@ -43,13 +54,14 @@ export function InboxPage() {
                 p.title,
                 dateLabel(p.date),
                 <Flag color="yellow">{p.state === 0 ? 'Marketing' : 'Coordinación General'}</Flag>,
-                <Button variant="small" onClick={() => openOverlay({ type: 'post-detail', id: p.id })}>
+                <OpenButton variant="small" overlay={{ type: 'post-detail', id: p.id }}>
                   Abrir
-                </Button>,
+                </OpenButton>,
               ],
             }))}
         />
       </Card>
+      )}
     </>
   )
 }

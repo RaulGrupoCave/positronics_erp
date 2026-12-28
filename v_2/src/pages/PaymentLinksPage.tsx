@@ -1,5 +1,6 @@
+import { OpenButton } from '../components/shared/Access'
 import { SaleTable } from '../components/shared/SaleTable'
-import { Button, Card, DataTable, Flag, PageTitle } from '../components/ui'
+import { Card, DataTable, Flag, PageTitle } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { SALE_STAGE } from '../data/constants'
 import { LINK_PENDING } from '../services/sales'
@@ -7,7 +8,7 @@ import { fullDateLabel } from '../utils/dates'
 import { money } from '../utils/format'
 
 export function PaymentLinksPage() {
-  const { db, openOverlay } = useErp()
+  const { db } = useErp()
   const sales = db.sales.filter((s) => !s.cancelled)
   return (
     <>
@@ -28,9 +29,9 @@ export function PaymentLinksPage() {
                 money(l.amount),
                 fullDateLabel(l.until),
                 <Flag color={l.status === LINK_PENDING ? 'yellow' : undefined}>{l.status}</Flag>,
-                <Button variant="small" onClick={() => openOverlay({ type: 'sale-detail', id: s.id })}>
+                <OpenButton variant="small" overlay={{ type: 'sale-detail', id: s.id }}>
                   Abrir
-                </Button>,
+                </OpenButton>,
               ],
             })),
           )}
