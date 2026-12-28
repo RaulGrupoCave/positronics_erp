@@ -1,4 +1,4 @@
-import type { Database, Product } from '../types'
+import type { Product, StoredDatabase } from '../types'
 import { iso, stamp } from '../utils/dates'
 
 const TECNO = 'Tecno Distribución'
@@ -30,7 +30,7 @@ const product = (
 })
 
 /** Datos de demostración; las fechas son relativas al día actual. */
-export function createSeed(): Database {
+export function createSeed(): StoredDatabase {
   return {
     products: [
       product('TEC-001', 'Laptop 14” Intel i5', 'Computación', TECNO, 495, 649, 8, 12, -3),

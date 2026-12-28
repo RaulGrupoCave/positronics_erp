@@ -72,7 +72,7 @@ No desactives comprobaciones para que algo pase: nada de `eslint-disable`, `@ts-
 - No escribas contraseñas, claves, tokens ni datos bancarios en el código, los commits o los pull requests. Todo lo que está en `v_2/src/` y `v_2/public/` puede verlo cualquiera que abra la aplicación.
 - No abras, muestres ni subas archivos `.env`, claves o credenciales.
 - No uses datos reales de clientes, proveedores o empleados. Usa datos inventados, como los de `v_2/src/data/seed.ts`.
-- No conectes la aplicación con servicios externos ni envíes datos fuera de ella.
+- No conectes la aplicación con servicios externos ni envíes datos fuera de ella. Única excepción: un enlace de WhatsApp (`wa.me`) que abra un borrador cuando la persona lo pulse. No puede enviar mensajes por su cuenta, usar claves ni incluir costos o márgenes. Mientras no haya un número que conectar, se mantiene «Copiar mensaje».
 - Si la persona pega una clave en el chat, no la uses ni la guardes. Dile que avise a Raul para cambiarla.
 - Si encuentras una clave en el repositorio, avisa sin copiar su valor.
 

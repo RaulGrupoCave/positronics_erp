@@ -184,6 +184,8 @@
 }
 
 .kv {
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 12px;
   background: #f7f8f9;
   border-radius: 8px;

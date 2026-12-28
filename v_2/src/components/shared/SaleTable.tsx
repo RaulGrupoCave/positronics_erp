@@ -1,6 +1,6 @@
 import { useErp } from '../../context/ErpContext'
 import { SALE_STAGE, stages } from '../../data/constants'
-import { isClosed } from '../../services/sales'
+import { isActive } from '../../services/sales'
 import type { Sale } from '../../types'
 import { dateLabel, iso } from '../../utils/dates'
 import { money } from '../../utils/format'
@@ -14,7 +14,7 @@ function stageColor(stage: number): FlagColor | undefined {
 
 function TargetDate({ sale }: { sale: Sale }) {
   if (!sale.targetDate) return '—'
-  const overdue = !isClosed(sale) && sale.targetDate < iso()
+  const overdue = isActive(sale) && sale.targetDate < iso()
   return <Flag color={overdue ? 'red' : undefined}>{dateLabel(sale.targetDate)}</Flag>
 }
 
@@ -38,7 +38,7 @@ export function SaleTable({ sales, showTarget = false }: { sales: Sale[]; showTa
           <MainCell title={s.client} detail={s.id} />,
           s.channel,
           s.owner,
-          <Flag color={stageColor(s.stage)}>{stages[s.stage]}</Flag>,
+          s.cancelled ? <Flag color="red">Cancelada</Flag> : <Flag color={stageColor(s.stage)}>{stages[s.stage]}</Flag>,
           money(s.amount),
           money(s.paid),
           ...(showTarget ? [<TargetDate key="target" sale={s} />] : []),

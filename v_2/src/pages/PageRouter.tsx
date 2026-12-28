@@ -1,18 +1,26 @@
 import type { ReactNode } from 'react'
 import { useErp } from '../context/ErpContext'
 import type { ViewId } from '../types'
+import { AdjustmentsPage } from './AdjustmentsPage'
+import { AgreementsPage } from './AgreementsPage'
 import { ApprovalsPage } from './ApprovalsPage'
+import { BillingPage } from './BillingPage'
 import { CalendarPage } from './CalendarPage'
 import { CampaignsPage } from './CampaignsPage'
 import { CatalogUpdatesPage } from './CatalogUpdatesPage'
+import { CommissionsPage } from './CommissionsPage'
+import { CreditsPage } from './CreditsPage'
 import { CrmPage } from './CrmPage'
 import { CronopostPage } from './CronopostPage'
+import { CustomersPage } from './CustomersPage'
 import { DashboardPage } from './DashboardPage'
 import { DocumentsPage } from './DocumentsPage'
 import { EcommercePage } from './EcommercePage'
 import { FinancePage } from './FinancePage'
+import { FinancialApprovalsPage } from './FinancialApprovalsPage'
 import { InboxPage } from './InboxPage'
 import { IntegrationsPage } from './IntegrationsPage'
+import { PaymentLinksPage } from './PaymentLinksPage'
 import { ProductsPage } from './ProductsPage'
 import { QuotePage } from './QuotePage'
 import { RequirementsPage } from './RequirementsPage'
@@ -31,6 +39,8 @@ const pages: Record<ViewId, () => ReactNode> = {
   requests: () => <RequirementsPage />,
   approvals: () => <ApprovalsPage />,
   crm: () => <CrmPage />,
+  customers: () => <CustomersPage />,
+  corporate: () => <CustomersPage corporate />,
   quote: () => <QuotePage />,
   orders: () => (
     <SalesStagePage
@@ -40,6 +50,8 @@ const pages: Record<ViewId, () => ReactNode> = {
       to={13}
     />
   ),
+  links: () => <PaymentLinksPage />,
+  agreements: () => <AgreementsPage />,
   after: () => (
     <SalesStagePage
       title="Posventa y fidelización"
@@ -48,6 +60,7 @@ const pages: Record<ViewId, () => ReactNode> = {
       to={13}
     />
   ),
+  commissions: () => <CommissionsPage />,
   marketing: () => <RequirementsPage area="Marketing" />,
   cronopost: () => <CronopostPage />,
   campaigns: () => <CampaignsPage />,
@@ -78,10 +91,15 @@ const pages: Record<ViewId, () => ReactNode> = {
       to={10}
     />
   ),
-  finance: () => <FinancePage mode="finance" />,
-  receivables: () => <FinancePage mode="receivables" />,
+  finance: () => <BillingPage mode="finance" />,
+  credits: () => <CreditsPage />,
+  financialApprovals: () => <FinancialApprovalsPage />,
+  receivables: () => <BillingPage mode="receivables" />,
   payables: () => <FinancePage mode="payables" />,
   treasury: () => <FinancePage mode="treasury" />,
+  conciliation: () => <BillingPage mode="conciliation" />,
+  adjustments: () => <AdjustmentsPage mode="adjustments" />,
+  returns: () => <AdjustmentsPage mode="returns" />,
   profit: () => <FinancePage mode="profit" />,
   technology: () => <RequirementsPage area="Tecnología" />,
   ecommerce: () => <EcommercePage />,

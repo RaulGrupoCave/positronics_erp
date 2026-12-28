@@ -4,18 +4,28 @@ import { Bar, Button, Card, Flag, LinkButton, Metric, MiniStats, PageTitle, RowL
 import { useErp } from '../context/ErpContext'
 import { channels, SALE_STAGE, team } from '../data/constants'
 import { isStale, margin } from '../services/catalog'
+import { customerError } from '../services/customers'
 import { reqStats } from '../services/requirements'
-import { confirmedSales } from '../services/sales'
+import {
+  confirmedSales,
+  hasInvoice,
+  isOverdue,
+  LINK_PENDING,
+  netInvoice,
+  netPaid,
+  pendingAdjustments,
+} from '../services/sales'
 import { money, num, sum } from '../utils/format'
 
-const channelTones = [undefined, 'gray', 'light'] as const
+const channelTones = [undefined, 'gray', 'light', undefined] as const
 const featuredTeam = team.filter((m) => ['Marketing', 'Tecnología'].includes(m.department)).slice(0, 6)
 
 export function DashboardPage() {
   const { db, navigate, openOverlay } = useErp()
   const sales = confirmedSales(db.sales)
+  const openSales = db.sales.filter((s) => !s.cancelled)
   const totalSales = sum(sales, (s) => s.amount)
-  const invoiced = sales.filter((s) => s.stage >= SALE_STAGE.saleInvoice)
+  const invoiced = sales.filter(hasInvoice)
   const spend = sum(db.campaigns, (c) => c.spend)
   const attributed = sum(db.campaigns, (c) => c.sales)
   const requirements = reqStats(db.requests)
@@ -38,13 +48,13 @@ export function DashboardPage() {
         />
         <Metric
           label="Ventas facturadas"
-          value={money(sum(invoiced, (s) => s.amount))}
-          detail="Según etapas registradas"
+          value={money(sum(invoiced, netInvoice))}
+          detail="Comprobantes adjuntos de prueba"
           icon="receipt"
         />
         <Metric
           label="Ventas cobradas"
-          value={money(sum(sales, (s) => s.paid))}
+          value={money(sum(sales, netPaid))}
           detail="Cobros registrados"
           icon="wallet"
         />
@@ -86,13 +96,13 @@ export function DashboardPage() {
             ]}
           />
           <RowLine label="Prospectos en CRM">
-            <b>{db.sales.filter((s) => s.stage === SALE_STAGE.prospect).length}</b>
+            <b>{openSales.filter((s) => s.stage === SALE_STAGE.prospect).length}</b>
           </RowLine>
           <RowLine label="Cotizaciones activas">
             <b>
               {money(
                 sum(
-                  db.sales.filter((s) => s.stage === SALE_STAGE.quote),
+                  openSales.filter((s) => s.stage === SALE_STAGE.quote),
                   (s) => s.amount,
                 ),
               )}
@@ -143,12 +153,33 @@ export function DashboardPage() {
           </RowLine>
           <RowLine label="Pedidos en seguimiento">
             <Flag color="blue">
-              {db.sales.filter((s) => s.stage >= SALE_STAGE.dispatch && s.stage <= SALE_STAGE.delivery).length}{' '}
+              {openSales.filter((s) => s.stage >= SALE_STAGE.dispatch && s.stage <= SALE_STAGE.delivery).length}{' '}
               operaciones
             </Flag>
           </RowLine>
         </Card>
       </div>
+
+      <Card
+        title="Control financiero"
+        className="gap"
+        action={<LinkButton onClick={() => navigate('financialApprovals')}>Ver aprobaciones</LinkButton>}
+      >
+        <RowLine label="Clientes con ficha completa">
+          <b>{db.customers.filter((c) => !customerError(c)).length}</b>
+        </RowLine>
+        <RowLine label="Solicitudes de enlaces">
+          <Flag color="yellow">
+            {db.sales.flatMap((s) => s.links).filter((l) => l.status === LINK_PENDING).length} pendientes
+          </Flag>
+        </RowLine>
+        <RowLine label="Solicitudes de ajustes">
+          <Flag color="yellow">{db.sales.flatMap(pendingAdjustments).length} pendientes</Flag>
+        </RowLine>
+        <RowLine label="Cartera vencida">
+          <Flag color="red">{db.sales.filter(isOverdue).length} operaciones</Flag>
+        </RowLine>
+      </Card>
 
       <Card
         title="Equipo y productividad"

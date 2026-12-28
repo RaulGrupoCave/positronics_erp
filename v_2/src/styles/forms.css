@@ -169,3 +169,20 @@
   background: var(--white);
   color: var(--ink);
 }
+
+.plain-fieldset {
+  border: 0;
+  padding: 0;
+  margin-inline: 0;
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+.form-error {
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #e8464619;
+  color: var(--red);
+  font-size: var(--text-base);
+}

@@ -4,6 +4,9 @@ const decimal = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 })
 export const money = (n: number) => currency.format(Number(n) || 0)
 export const num = (n: number) => decimal.format(Number(n) || 0)
 
+/** Redondeo único para importes: dos decimales. */
+export const round = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
+
 export const sum = <T>(items: T[], pick: (item: T) => number) => items.reduce((acc, item) => acc + pick(item), 0)
 
 export const unique = <T>(items: T[]) => [...new Set(items)]

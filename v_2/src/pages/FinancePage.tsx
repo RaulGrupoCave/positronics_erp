@@ -1,12 +1,11 @@
 import { Button, Card, DataTable, Metric, PageTitle } from '../components/ui'
 import { useErp } from '../context/ErpContext'
-import { SALE_STAGE } from '../data/constants'
 import { viewTitle } from '../data/navigation'
 import { confirmedSales, isClosed } from '../services/sales'
 import type { Sale } from '../types'
 import { money, sum } from '../utils/format'
 
-export type FinanceMode = 'finance' | 'receivables' | 'payables' | 'treasury' | 'profit'
+export type FinanceMode = 'payables' | 'treasury' | 'profit'
 
 interface ModeConfig {
   heading: string
@@ -14,21 +13,13 @@ interface ModeConfig {
   balance: (sale: Sale) => number
 }
 
-const pendingBalance = (s: Sale) => s.amount - s.paid
-
 const modes: Record<FinanceMode, ModeConfig> = {
-  finance: {
-    heading: 'Operaciones financieras',
-    include: (s) => s.stage >= SALE_STAGE.purchaseInvoice,
-    balance: pendingBalance,
-  },
-  receivables: { heading: 'Saldos de clientes', include: (s) => s.paid < s.amount, balance: pendingBalance },
   payables: {
     heading: 'Compromisos estimados de compra',
     include: (s) => !isClosed(s),
     balance: (s) => s.cost - (s.supplierPaid ?? 0),
   },
-  treasury: { heading: 'Operaciones financieras', include: () => true, balance: pendingBalance },
+  treasury: { heading: 'Operaciones financieras', include: () => true, balance: (s) => s.amount - s.paid },
   profit: { heading: 'Margen por operación', include: () => true, balance: (s) => s.amount - s.cost },
 }
 

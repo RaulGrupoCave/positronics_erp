@@ -1,4 +1,6 @@
 import type { SubmitEvent } from 'react'
+import { CustomerCard } from '../components/shared/CustomerCard'
+import { SaleFinanceSection } from '../components/shared/SaleFinanceSection'
 import {
   Button,
   DataTable,
@@ -16,57 +18,15 @@ import {
 } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { SALE_STAGE, stageRoles, stages } from '../data/constants'
-import { addDoc, addLog, isClosed } from '../services/sales'
+import { quoteFromSale, quoteMailto, quoteMessage, reviseError } from '../services/quotes'
+import { addLog, isActive, saleCustomer } from '../services/sales'
+import { advanceError, advanceSale, stageBlock, stageFiles } from '../services/stages'
 import type { Sale, SaleDoc } from '../types'
-import { dateLabel, iso, stamp } from '../utils/dates'
+import { dateLabel, dateTimeLabel, iso } from '../utils/dates'
 import { readAttachments, tooLarge } from '../utils/files'
-import { money, unique } from '../utils/format'
+import { money } from '../utils/format'
 import { formFiles, formValues } from '../utils/forms'
-
-/** Etapas que exigen un adjunto para poder completarse. */
-const requiredFiles: Record<number, { label: string; docPrefix: string; missing: string }> = {
-  [SALE_STAGE.purchaseInvoice]: {
-    label: 'Factura(s) de compra',
-    docPrefix: 'Factura compra',
-    missing: 'Adjunta factura de compra o registra autorización de crédito.',
-  },
-  [SALE_STAGE.saleInvoice]: {
-    label: 'Factura de venta',
-    docPrefix: 'Factura venta',
-    missing: 'Adjunta la factura de venta.',
-  },
-  [SALE_STAGE.dispatch]: {
-    label: 'Guía de envío',
-    docPrefix: 'Guía',
-    missing: 'Adjunta la guía de envío.',
-  },
-}
-
-/** Documentos que el flujo genera al entrar en una etapa. */
-function addStageDocuments(sale: Sale) {
-  switch (sale.stage) {
-    case SALE_STAGE.quote:
-      addDoc(sale, 'Cotización')
-      break
-    case SALE_STAGE.order:
-      addDoc(sale, 'Orden de compra')
-      break
-    case SALE_STAGE.supplierOrders: {
-      const suppliers = unique(sale.lines.map((l) => l.supplier))
-      const names = suppliers.length ? suppliers : ['Proveedor por asignar']
-      names.forEach((name) => addDoc(sale, `Orden de pedido · ${name}`))
-      break
-    }
-    case SALE_STAGE.dispatch:
-      addDoc(sale, 'Orden de despacho')
-      addDoc(sale, 'Nota de entrega sin precios')
-      break
-    case SALE_STAGE.closed:
-      sale.closedAt = stamp()
-      addDoc(sale, 'Liquidación final')
-      break
-  }
-}
+import { whatsappLink } from '../utils/whatsapp'
 
 function useUpdateSale(id: string) {
   const { save, openOverlay } = useErp()
@@ -116,51 +76,123 @@ function DocumentAction({ sale, doc }: { sale: Sale; doc: SaleDoc }) {
   return <Flag>{doc.type || 'Registro'}</Flag>
 }
 
+function QuoteSection({ sale }: { sale: Sale }) {
+  const { db, setQuote, navigate, openOverlay, notify } = useErp()
+  const version = sale.versions.at(-1)
+  // Teléfono actual de la ficha; si ya no existe, el que se guardó con la cotización.
+  const phone = db.customers.find((c) => c.id === sale.customerId)?.phone || version?.customer.phone
+  const canRevise = !sale.cancelled && sale.stage <= SALE_STAGE.purchaseCheck
+
+  const revise = () => {
+    const customer = saleCustomer(db, sale)
+    if (!customer) {
+      openOverlay({ type: 'customer-link', saleId: sale.id })
+      return
+    }
+    const problem = reviseError(sale)
+    if (problem) {
+      notify(problem)
+      return
+    }
+    setQuote(quoteFromSale(sale, customer))
+    navigate('quote')
+  }
+
+  const copyMessage = async () => {
+    if (!version) return
+    try {
+      await navigator.clipboard.writeText(quoteMessage(sale, version))
+      notify('Mensaje copiado. Pégalo donde quieras enviarlo.')
+    } catch {
+      notify('No se pudo copiar el mensaje.')
+    }
+  }
+
+  if (!version && !canRevise) return null
+  return (
+    <PanelSection title="Cotización">
+      {version ? (
+        <DataTable
+          heads={['Versión', 'Guardada', 'Total', 'Respuesta del cliente']}
+          rows={sale.versions.toReversed().map((v) => ({
+            key: v.number,
+            cells: [
+              `v${v.number}`,
+              dateTimeLabel(v.at),
+              money(v.totals.amount),
+              v.decision ? `${v.decision.status} · ${v.decision.evidence}` : 'Sin respuesta',
+            ],
+          }))}
+        />
+      ) : (
+        <p className="secondary">Aún no hay una cotización guardada con versiones.</p>
+      )}
+      <div className="actions gap">
+        {canRevise && (
+          <Button variant="small" icon="calculator" onClick={revise}>
+            Crear / revisar cotización
+          </Button>
+        )}
+        {version && (
+          <>
+            <Button variant="small" onClick={() => openOverlay({ type: 'quote-preview', id: sale.id })}>
+              Vista cliente
+            </Button>
+            <a className="btn small" href={quoteMailto(sale, version)}>
+              Correo · borrador
+            </a>
+            {phone && (
+              <a
+                className="btn small"
+                href={whatsappLink(phone, quoteMessage(sale, version))}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                WhatsApp · borrador
+              </a>
+            )}
+            <Button variant="small" onClick={copyMessage}>
+              Copiar mensaje
+            </Button>
+          </>
+        )}
+      </div>
+    </PanelSection>
+  )
+}
+
 function AdvanceForm({ sale }: { sale: Sale }) {
-  const { notify } = useErp()
-  const update = useUpdateSale(sale.id)
-  const fileRule = requiredFiles[sale.stage]
-  const allowsCredit = sale.stage === SALE_STAGE.purchaseInvoice
-  const isSettlement = sale.stage === SALE_STAGE.settlement
+  const { db, save, notify, openOverlay } = useErp()
+  const fileRule = stageFiles[sale.stage]
+  const block = stageBlock(db, sale)
 
   const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     const form = e.currentTarget
-    const values = formValues(form)
+    const { note, credit } = formValues(form)
     const files = formFiles(form, 'files')
-    const hasCredit = allowsCredit && !!values.credit
-
-    if (!values.note.trim()) {
-      notify('Registra una confirmación u observación de la etapa.')
-      return
-    }
-    if (fileRule && !files.length && !hasCredit) {
-      notify(fileRule.missing)
-      return
-    }
-    if (tooLarge(files)) {
-      notify('En la demo, cada adjunto debe pesar menos de 750 KB.')
-      return
-    }
-    if (isSettlement && Number(values.paid) < sale.amount) {
-      notify('Para cerrar la operación debes conciliar el cobro total.')
+    const values = { note, credit: !!credit, hasFiles: files.length > 0 }
+    const problem =
+      advanceError(db, sale, values) ||
+      (tooLarge(files) ? 'En la demo, cada adjunto debe pesar menos de 750 KB.' : '')
+    if (problem) {
+      notify(problem)
       return
     }
 
     try {
       const attachments = await readAttachments(files)
-      update((s) => {
-        // La lectura de archivos es asíncrona: evita avanzar dos veces la misma etapa.
-        if (s.stage !== sale.stage) return
-        if (isSettlement) s.paid = Number(values.paid)
-        attachments.forEach(({ name, data }) =>
-          addDoc(s, `${fileRule.docPrefix} · ${name}`, 'Adjunto', { data, filename: name }),
-        )
-        if (hasCredit) addDoc(s, 'Autorización de crédito', 'Registro')
-        s.stage++
-        addStageDocuments(s)
-        addLog(s, `Etapa ${stages[s.stage]} · ${values.note}`)
+      // La lectura de archivos es asíncrona: se valida otra vez con los datos más recientes.
+      let conflict = ''
+      save((draft) => {
+        const target = draft.sales.find((s) => s.id === sale.id)
+        if (!target) conflict = 'La operación ya no existe.'
+        else if (target.stage !== sale.stage) conflict = 'La operación ya cambió de etapa.'
+        else conflict = advanceError(draft, target, values)
+        if (target && !conflict) advanceSale(target, values, attachments)
       }, 'Etapa completada.')
+      if (conflict) notify(conflict)
+      openOverlay({ type: 'sale-detail', id: sale.id })
     } catch {
       notify('No se pudieron leer los archivos adjuntos.')
     }
@@ -168,24 +200,14 @@ function AdvanceForm({ sale }: { sale: Sale }) {
 
   return (
     <form onSubmit={onSubmit}>
-      <div className="formgrid">
+      {block && <p className="callout">Para avanzar: {block}</p>}
+      <div className={block ? 'formgrid gap' : 'formgrid'}>
         <TextAreaField label="Confirmación / observaciones" name="note" />
         {fileRule && <FileField label={fileRule.label} name="files" accept=".pdf,.jpg,.jpeg,.png,.xml" />}
-        {allowsCredit && (
+        {sale.stage === SALE_STAGE.purchaseInvoice && (
           <label className="check-field wide">
             <input type="checkbox" name="credit" /> Continuar con crédito autorizado (factura pendiente)
           </label>
-        )}
-        {isSettlement && (
-          <Field
-            label="Cobro total acumulado"
-            name="paid"
-            type="number"
-            min="0"
-            step="0.01"
-            required
-            defaultValue={sale.paid}
-          />
         )}
       </div>
       <div className="actions gap">
@@ -229,21 +251,38 @@ function ActivityForm({ sale }: { sale: Sale }) {
 }
 
 export function SaleDetailPanel({ id }: { id: string }) {
-  const { db } = useErp()
+  const { db, openOverlay } = useErp()
   const sale = db.sales.find((s) => s.id === id)
   if (!sale) return null
-  const closed = isClosed(sale)
+  const customer = saleCustomer(db, sale)
+  const active = isActive(sale)
 
   return (
     <Panel title={sale.client} subtitle={`${sale.id} · ${sale.channel} · ${sale.owner}`}>
       <Stepper steps={stages} current={sale.stage} />
       <div className="detail-grid">
-        <KeyValue label="Etapa actual" value={stages[sale.stage]} />
+        <KeyValue label="Etapa actual" value={sale.cancelled ? `Cancelada en ${stages[sale.stage]}` : stages[sale.stage]} />
         <KeyValue label="Responsable actual" value={stageRoles[sale.stage]} />
         <KeyValue label="Valor de venta" value={money(sale.amount)} />
         <KeyValue label="Cobrado" value={money(sale.paid)} />
       </div>
-      {!closed && (
+      <PanelSection title="Ficha del cliente">
+        <CustomerCard customer={customer} />
+        <div className="actions gap">
+          {customer ? (
+            <Button variant="small" onClick={() => openOverlay({ type: 'customer-detail', id: customer.id })}>
+              Ver ficha
+            </Button>
+          ) : (
+            <Button variant="small" onClick={() => openOverlay({ type: 'customer-link', saleId: id })}>
+              Vincular o registrar cliente
+            </Button>
+          )}
+        </div>
+      </PanelSection>
+      <QuoteSection sale={sale} />
+      <SaleFinanceSection sale={sale} />
+      {active && (
         <PanelSection title="Planificación">
           <PlanForm sale={sale} />
         </PanelSection>
@@ -267,13 +306,15 @@ export function SaleDetailPanel({ id }: { id: string }) {
         ))}
         {!sale.docs.length && <p className="secondary">Aún no hay documentos.</p>}
       </PanelSection>
-      {closed ? (
-        <PanelSection>
-          <p className="callout neutral">Operación cerrada. El expediente se conserva.</p>
-        </PanelSection>
-      ) : (
+      {active ? (
         <PanelSection title="Acción de la etapa">
           <AdvanceForm sale={sale} />
+        </PanelSection>
+      ) : (
+        <PanelSection>
+          <p className="callout neutral">
+            Operación {sale.cancelled ? 'cancelada' : 'cerrada'}. El expediente se conserva.
+          </p>
         </PanelSection>
       )}
       <PanelSection title="Comunicaciones">

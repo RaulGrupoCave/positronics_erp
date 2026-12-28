@@ -11,20 +11,20 @@ Este documento permite que cualquier agente o persona continúe el desarrollo si
 1. Lee primero [AGENTS.md](AGENTS.md). Si algo de este plan choca con esas reglas, mandan las reglas.
 2. Busca en «Estado de las fases» la primera fase sin terminar y trabaja solo en ella.
 3. Comprueba que tiene las aprobaciones indicadas. Estar escrito aquí no equivale a estar aprobado.
-4. Al terminar, verifica los criterios de la fase, actualiza su estado y añade una línea al registro del final.
+4. Al terminar, verifica los criterios de la fase, actualiza su estado, añade una línea al registro del final y actualiza el [MEMORY.md](MEMORY.md)
 
 ### Estado de las fases
 
 | Fase | Contenido | Estado | Aprobación previa |
 |---|---|---|---|
-| A0 | Preparación | Pendiente | Raul: `.gitignore` |
-| A1 | Datos y clientes | Pendiente | Persona: cambia `types/`, `services/` y `context/` |
-| A2 | Cotizador con versiones | Pendiente | Persona: igual que A1. Raul: enlace a WhatsApp |
-| A3 | Crédito, convenios y condiciones financieras | Pendiente | Persona: igual que A1. Raul: aprobaciones simuladas |
-| A4 | Cobros, enlaces, facturación y conciliación | Pendiente | **Raul: pagos simulados** |
-| A5 | Reglas de avance entre etapas | Pendiente | Persona |
-| A6 | Ajustes, comisiones, alertas y textos | Pendiente | Raul: reembolsos simulados |
-| A7 | Comprobación de igualdad | Pendiente | Raul: publicación |
+| A0 | Preparación | En curso: faltan las aprobaciones de Raul | `.gitignore`: confirmado el 2026-12-28 |
+| A1 | Datos y clientes | Terminada | Persona: aprobada el 2026-12-28 |
+| A2 | Cotizador con versiones | Terminada | Persona: aprobada el 2026-12-28. Raul: enlace a WhatsApp permitido el 2026-12-28; falta el número |
+| A3 | Crédito, convenios y condiciones financieras | Terminada | Persona: aprobada el 2026-12-28. Raul: aprobaciones simuladas, aprobadas el 2026-12-28 |
+| A4 | Cobros, enlaces, facturación y conciliación | Terminada | Persona: aprobada el 2026-12-28. Raul: pagos simulados, aprobados el 2026-12-28 |
+| A5 | Reglas de avance entre etapas | Terminada | Persona: aprobada el 2026-12-28 |
+| A6 | Ajustes, comisiones, alertas y textos | Terminada | Persona: aprobada el 2026-12-28. Raul: reembolsos simulados, aprobados el 2026-12-28 |
+| A7 | Comprobación de igualdad | Terminada | Persona: aprobada el 2026-12-28. Raul: falta decidir la publicación |
 | B | Mejoras de la demostración | No iniciar | Terminar la Parte A |
 | C | Producción | No iniciar | Diseño de Raul |
 
@@ -36,7 +36,7 @@ Estados posibles: Pendiente, En curso, En revisión, Terminada, Bloqueada (indic
 |---|---|---|
 | Dónde está | Carpeta `v_2`, rama `dev` | <https://posierp.netlify.app> |
 | Tecnología | React, TypeScript y Vite | Un solo archivo HTML |
-| Opciones de menú | 33 | 43 |
+| Opciones de menú | 38 | 43 |
 | Datos | `localStorage`, clave `posi-erp-v1-2026` | La misma clave, en otra dirección |
 
 - **Referencia fija:** <https://6b2d2a914d868a228682e579--posierp.netlify.app>. Es la copia del 24 de diciembre de 2026 y no debería cambiar aunque se publique otra versión. Compara siempre contra ella. Su código se puede leer con «Ver código fuente».
@@ -54,13 +54,8 @@ Estados posibles: Pendiente, En curso, En revisión, Terminada, Bloqueada (indic
 
 | Menú | Opción | Identificador en la referencia | Fase |
 |---|---|---|---|
-| Comercial | Clientes | `customers` | A1 |
-| Comercial | Clientes corporativos | `corporate` | A1 |
-| Comercial | Convenios empresariales | `agreements` | A3 |
 | Comercial | Enlaces de pago | `links` | A4 |
 | Comercial | Metas y comisiones | `commissions` | A6 |
-| Financiero | Créditos y cupos empresariales | `credits` | A3 |
-| Financiero | Aprobaciones financieras | `financialApprovals` | A3 |
 | Financiero | Conciliación de pagos | `conciliation` | A4 |
 | Financiero | Anulaciones y notas de crédito | `adjustments` | A6 |
 | Financiero | Devoluciones y reembolsos | `returns` | A6 |
@@ -90,10 +85,10 @@ No añadas al menú una opción cuya pantalla todavía no exista.
 
 ## A0. Preparación
 
-- [ ] Pedir a quienes usan `posierp.netlify.app` que exporten su respaldo. No subir esos archivos al repositorio.
-- [ ] Decidir con Raul si se conserva el `.gitignore` de la raíz. Lo creó Netlify al vincular la carpeta y solo ignora `.netlify`.
-- [ ] Pedir a Raul las aprobaciones de la tabla de estado.
-- [ ] Confirmar que `dev` está actualizada y que `pnpm build` y `pnpm lint` pasan antes de cambiar nada.
+- [x] Pedir a quienes usan `posierp.netlify.app` que exporten su respaldo. No hizo falta: el 2026-12-28 se confirmó que todavía nadie la usa. Si alguien empieza a usarla, pedir el respaldo y no subirlo al repositorio.
+- [x] Decidir si se conserva el `.gitignore` de la raíz. Se conserva; ignora `.netlify`, `.env`, dependencias, compilación y archivos del editor.
+- [x] Pedir a Raul las aprobaciones de la tabla de estado.
+- [x] Confirmar que `dev` está actualizada y que `pnpm build` y `pnpm lint` pasan antes de cambiar nada.
 
 ## A1. Datos y clientes
 
@@ -120,17 +115,17 @@ Los nombres de los campos deben coincidir con estos, porque son los que ya conti
 
 ### Conversión de datos guardados
 
-- [ ] Crear una función única que complete los datos antiguos: listas vacías donde falten y, en cada venta, `finance` con `mode: 'Contado'`, `status: 'Pendiente'` y `billing: 'Solicitud a Financiero'`.
-- [ ] Aplicarla en los tres puntos de entrada: al abrir la aplicación, al recibir cambios de otra pestaña y al restaurar los datos de ejemplo.
-- [ ] Conservar todo lo existente, incluido el importe `paid` de ventas sin detalle de cobros. No inventar cobros para justificarlo.
-- [ ] Aplicarla dos veces debe dar el mismo resultado que una.
-- [ ] Mantener la clave `posi-erp-v1-2026`. Cambiarla haría desaparecer los datos de todos.
-- [ ] No crear fichas a partir de `clientId`: solo hay cédula y nombre, y la ficha exige más datos. Úsalo para prellenar el formulario.
+- [x] Crear una función única que complete los datos antiguos: listas vacías donde falten y, en cada venta, `finance` con `mode: 'Contado'`, `status: 'Pendiente'` y `billing: 'Solicitud a Financiero'`.
+- [x] Aplicarla en los tres puntos de entrada: al abrir la aplicación, al recibir cambios de otra pestaña y al restaurar los datos de ejemplo.
+- [x] Conservar todo lo existente, incluido el importe `paid` de ventas sin detalle de cobros. No inventar cobros para justificarlo.
+- [x] Aplicarla dos veces debe dar el mismo resultado que una.
+- [x] Mantener la clave `posi-erp-v1-2026`. Cambiarla haría desaparecer los datos de todos.
+- [x] No crear fichas a partir de `clientId`: solo hay cédula y nombre, y la ficha exige más datos. Úsalo para prellenar el formulario.
 
 ### Ficha de cliente
 
-- [ ] Tipos de cliente: Persona natural, Empresa.
-- [ ] Tipos de identificación: `04` RUC, `05` Cédula, `06` Pasaporte, `08` Identificación del exterior.
+- [x] Tipos de cliente: Persona natural, Empresa.
+- [x] Tipos de identificación: `04` RUC, `05` Cédula, `06` Pasaporte, `08` Identificación del exterior.
 
 | Dato | Validación |
 |---|---|
@@ -149,13 +144,13 @@ Nombre comercial, referencia y código postal son opcionales. La identificación
 
 ### Pantallas
 
-- [ ] Clientes y Clientes corporativos (solo empresas): búsqueda, tabla, estado de la ficha y botón de alta.
-- [ ] Detalle del cliente: datos, editar, nueva cotización e historial de operaciones.
-- [ ] «Nuevo prospecto / venta»: elegir cliente registrado o crear uno sin perder lo escrito. Etapa de ingreso: Prospección, Visitas y reuniones, Cotización u Orden de compra confirmada.
-- [ ] Expediente de venta: sección «Ficha del cliente», con vincular o registrar.
-- [ ] Al vincular, guardar `customerId`, `client` y una copia en `customerSnapshot`. No se puede cambiar el cliente si hay un comprobante adjunto.
-- [ ] Cotizador: la búsqueda por cédula existente pasa a consultar `customers` y acepta también RUC y las demás identificaciones.
-- [ ] Añadir el canal `PosiEmpresa` y su barra en el dashboard.
+- [x] Clientes y Clientes corporativos (solo empresas): búsqueda, tabla, estado de la ficha y botón de alta.
+- [x] Detalle del cliente: datos, editar, nueva cotización e historial de operaciones.
+- [x] «Nuevo prospecto / venta»: elegir cliente registrado o crear uno sin perder lo escrito. Etapa de ingreso: Prospección, Visitas y reuniones, Cotización u Orden de compra confirmada.
+- [x] Expediente de venta: sección «Ficha del cliente», con vincular o registrar.
+- [x] Al vincular, guardar `customerId`, `client` y una copia en `customerSnapshot`. No se puede cambiar el cliente si hay un comprobante adjunto.
+- [x] Cotizador: la búsqueda por cédula existente pasa a consultar `customers` y acepta también RUC y las demás identificaciones.
+- [x] Añadir el canal `PosiEmpresa` y su barra en el dashboard.
 
 **Se considera terminada cuando:** abre sin errores un respaldo de cada versión; un cliente incompleto o repetido no se guarda; editar una ficha no altera las copias de ventas anteriores.
 
@@ -169,28 +164,28 @@ impuesto  = (subtotal − descuento + envío cobrado) × porcentaje / 100
 total     = subtotal − descuento + envío cobrado + impuesto
 ```
 
-- [ ] Descuento, envío cobrado e impuesto no pueden ser negativos; el impuesto llega como máximo a 100 %.
-- [ ] No guardar sin ficha completa y productos, con total cero o con descuento mayor que el subtotal.
-- [ ] El impuesto lo escribe la persona. No fijar tarifas en el código.
+- [x] Descuento, envío cobrado e impuesto no pueden ser negativos; el impuesto llega como máximo a 100 %.
+- [x] No guardar sin ficha completa y productos, con total cero o con descuento mayor que el subtotal.
+- [x] El impuesto lo escribe la persona. No fijar tarifas en el código.
 
 ### Versiones
 
-- [ ] Cada guardado añade una versión con copia de cliente, líneas y totales. Las anteriores no se modifican.
-- [ ] «Crear / revisar cotización» desde el expediente actualiza la **misma** operación. Solo hasta la etapa 5 (`stage <= 4`).
-- [ ] No permitir revisar si hay cobro neto registrado.
-- [ ] Al guardar una versión: la venta queda en la etapa 3 (Cotización), `status` vuelve a «Pendiente», `accepted` y `supply` a falso, y se revocan los enlaces pendientes.
-- [ ] Generar el documento «Cotización vN».
-- [ ] Vista del cliente sin costos ni márgenes, con respuesta «Aceptada» o «Solicitar cambios» y evidencia obligatoria.
-- [ ] Rechazar la respuesta si la cotización venció, la venta pasó de la etapa 5 o ya hay factura.
-- [ ] «Solicitar cambios» quita la aceptación, vuelve la aprobación a «Pendiente» y revoca los enlaces pendientes.
+- [x] Cada guardado añade una versión con copia de cliente, líneas y totales. Las anteriores no se modifican.
+- [x] «Crear / revisar cotización» desde el expediente actualiza la **misma** operación. Solo hasta la etapa 5 (`stage <= 4`).
+- [x] No permitir revisar si hay cobro neto registrado.
+- [x] Al guardar una versión: la venta queda en la etapa 3 (Cotización), `status` vuelve a «Pendiente», `accepted` y `supply` a falso, y se revocan los enlaces pendientes.
+- [x] Generar el documento «Cotización vN».
+- [x] Vista del cliente sin costos ni márgenes, con respuesta «Aceptada» o «Solicitar cambios» y evidencia obligatoria.
+- [x] Rechazar la respuesta si la cotización venció, la venta pasó de la etapa 5 o ya hay factura.
+- [x] «Solicitar cambios» quita la aceptación, vuelve la aprobación a «Pendiente» y revoca los enlaces pendientes.
 
 ### Documentos y envíos
 
-- [ ] Los documentos automáticos guardan `snapshot`; al imprimir se usan esos datos y no los actuales.
-- [ ] Cotización impresa: identificación, direcciones, contacto y desglose de totales.
-- [ ] Despacho y nota de entrega: dirección y teléfono de entrega, sin precios. Orden de pedido: solo productos y costos de ese proveedor.
-- [ ] Borrador de correo con `mailto:`.
-- [ ] Borrador de WhatsApp con `wa.me`. **Necesita aprobación de Raul**, porque pasa teléfono y mensaje a un servicio externo. Si no se aprueba, ofrecer «Copiar mensaje».
+- [x] Los documentos automáticos guardan `snapshot`; al imprimir se usan esos datos y no los actuales.
+- [x] Cotización impresa: identificación, direcciones, contacto y desglose de totales.
+- [x] Despacho y nota de entrega: dirección y teléfono de entrega, sin precios. Orden de pedido: solo productos y costos de ese proveedor.
+- [x] Borrador de correo con `mailto:`.
+- [ ] Borrador de WhatsApp con `wa.me`. Permitido en `AGENTS.md` el 2026-12-28, pero aún no hay un número que conectar. Mientras tanto se ofrece «Copiar mensaje».
 
 **Se considera terminada cuando:** cotizar un prospecto no crea otra operación; tras cambiar precios, la versión 1 se imprime igual que antes.
 
@@ -212,24 +207,24 @@ Aquí «hay factura» significa que existe `invoice`, incluso si solo es una sol
 
 ### Crédito
 
-- [ ] Estados: En evaluación, Aprobado (demo), Rechazado, Suspendido.
-- [ ] Para aprobar: cupo y plazo mayores que cero y vigencia no vencida. El cupo no puede quedar por debajo de la exposición.
-- [ ] Guardar cada evaluación en `history`.
-- [ ] Pantalla «Créditos y cupos empresariales»: cupo, utilizado, disponible y vigencia por empresa.
+- [x] Estados: En evaluación, Aprobado (demo), Rechazado, Suspendido.
+- [x] Para aprobar: cupo y plazo mayores que cero y vigencia no vencida. El cupo no puede quedar por debajo de la exposición.
+- [x] Guardar cada evaluación en `history`.
+- [x] Pantalla «Créditos y cupos empresariales»: cupo, utilizado, disponible y vigencia por empresa.
 
 ### Convenios
 
-- [ ] Tipos: Compra institucional, Beneficio colaboradores, Descuento de nómina. Estados: Borrador, Activo, Suspendido.
-- [ ] Obligatorios: nombre, empresa, tipo, estado, vigencia, responsable, documento y condiciones de pago.
-- [ ] No activar un convenio con fecha vencida. Mostrar «Vencido» cuando pase la fecha.
+- [x] Tipos: Compra institucional, Beneficio colaboradores, Descuento de nómina. Estados: Borrador, Activo, Suspendido.
+- [x] Obligatorios: nombre, empresa, tipo, estado, vigencia, responsable, documento y condiciones de pago.
+- [x] No activar un convenio con fecha vencida. Mostrar «Vencido» cuando pase la fecha.
 
 ### Condiciones de la venta
 
-- [ ] Modalidades: Contado, Crédito empresarial, Anticipo y saldo, Convenio empresarial.
-- [ ] Estados: Pendiente, En evaluación, Aprobado (demo), Rechazado.
-- [ ] Facturación: «Solicitud a Financiero» o «Automática si es elegible (pendiente de integración)».
-- [ ] Campos de `Finance`, con casillas de validación de Compras y aceptación del cliente. La evidencia es obligatoria.
-- [ ] Exigir ficha completa antes de guardar.
+- [x] Modalidades: Contado, Crédito empresarial, Anticipo y saldo, Convenio empresarial.
+- [x] Estados: Pendiente, En evaluación, Aprobado (demo), Rechazado.
+- [x] Facturación: «Solicitud a Financiero» o «Automática si es elegible (pendiente de integración)».
+- [x] Campos de `Finance`, con casillas de validación de Compras y aceptación del cliente. La evidencia es obligatoria.
+- [x] Exigir ficha completa antes de guardar.
 
 | Modalidad | Para aprobar |
 |---|---|
@@ -237,15 +232,15 @@ Aquí «hay factura» significa que existe `invoice`, incluso si solo es una sol
 | Convenio empresarial | Convenio activo y vigente, y responsable de pago |
 | Anticipo y saldo | Vencimiento y anticipo mayor que cero, sin superar la venta |
 
-- [ ] Al reeditar una venta que ya consume cupo, no contar su saldo dos veces.
-- [ ] En crédito sin vencimiento, proponer hoy más los días de plazo.
-- [ ] Pantalla «Aprobaciones financieras» con las ventas desde la etapa 3.
+- [x] Al reeditar una venta que ya consume cupo, no contar su saldo dos veces.
+- [x] En crédito sin vencimiento, proponer hoy más los días de plazo.
+- [x] Pantalla «Aprobaciones financieras» con las ventas desde la etapa 3.
 
 **Se considera terminada cuando:** dos ventas que juntas superan el cupo no pueden aprobarse ambas.
 
 ## A4. Cobros, enlaces, facturación y conciliación
 
-> **No empezar sin la aprobación de Raul.** `AGENTS.md` prohíbe crear por cuenta propia pagos simulados que parezcan reales.
+> Pagos simulados aprobados el 2026-12-28. `AGENTS.md` prohíbe que parezcan reales: conserva las marcas «(demo)» y los avisos.
 
 ### Validación común (`gateFinance` en la referencia)
 
@@ -261,31 +256,31 @@ Impide continuar si ocurre cualquiera de estas situaciones:
 
 ### Enlaces de pago
 
-- [ ] Solo se prepara una solicitud con estado «Pendiente de integración»; no se crea un enlace cobrable.
-- [ ] Debe superar la validación común.
-- [ ] «Total / saldo» debe ser el saldo exacto; «Anticipo», lo que falta del anticipo autorizado; también existe «Cuota».
-- [ ] La suma de enlaces pendientes y vigentes no supera el saldo.
-- [ ] Permitir revocar. Registrar un cobro revoca los enlaces pendientes.
+- [x] Solo se prepara una solicitud con estado «Pendiente de integración»; no se crea un enlace cobrable.
+- [x] Debe superar la validación común.
+- [x] «Total / saldo» debe ser el saldo exacto; «Anticipo», lo que falta del anticipo autorizado; también existe «Cuota».
+- [x] La suma de enlaces pendientes y vigentes no supera el saldo.
+- [x] Permitir revocar. Registrar un cobro revoca los enlaces pendientes.
 
 ### Cobros
 
-- [ ] Varios cobros por venta. Medios: Transferencia, Kushki, Otro autorizado.
-- [ ] Referencia obligatoria y única entre **todas** las ventas. Importe mayor que cero y no superior al saldo.
-- [ ] Guardar con estado «Conciliado (demo)» y sumar a `paid`.
-- [ ] Quitar el campo «Cobro total acumulado» de la etapa de liquidación.
+- [x] Varios cobros por venta. Medios: Transferencia, Kushki, Otro autorizado.
+- [x] Referencia obligatoria y única entre **todas** las ventas. Importe mayor que cero y no superior al saldo.
+- [x] Guardar con estado «Conciliado (demo)» y sumar a `paid`.
+- [x] Quitar el campo «Cobro total acumulado» de la etapa de liquidación.
 
 ### Facturación
 
-- [ ] «Solicitud de emisión» o «Comprobante adjunto (demo)». El segundo exige archivo XML o PDF y referencia.
-- [ ] Solo desde la etapa 8 (`stage >= 7`) y con la validación común superada.
-- [ ] Un solo comprobante por venta. Una solicitud sí puede completarse después.
-- [ ] El dashboard suma como facturado solo lo que tenga comprobante adjunto.
+- [x] «Solicitud de emisión» o «Comprobante adjunto (demo)». El segundo exige archivo XML o PDF y referencia.
+- [x] Solo desde la etapa 8 (`stage >= 7`) y con la validación común superada.
+- [x] Un solo comprobante por venta. Una solicitud sí puede completarse después.
+- [x] El dashboard suma como facturado solo lo que tenga comprobante adjunto.
 
 ### Pantallas
 
-- [ ] Enlaces de pago, Conciliación de pagos, Facturación electrónica y Cuentas por cobrar.
-- [ ] Panel «Pagos, crédito y facturación» dentro del expediente.
-- [ ] Cuentas por pagar, Tesorería y Rentabilidad se quedan como están: en la referencia son iguales.
+- [x] Enlaces de pago, Conciliación de pagos, Facturación electrónica y Cuentas por cobrar.
+- [x] Panel «Pagos, crédito y facturación» dentro del expediente.
+- [x] Cuentas por pagar, Tesorería y Rentabilidad se quedan como están: en la referencia son iguales.
 
 **Se considera terminada cuando:** no se puede cobrar de más ni repetir una referencia, y un enlace preparado no cuenta como cobro.
 
@@ -302,10 +297,10 @@ Todas las etapas exigen una observación y una ficha de cliente completa.
 | 9. Orden de despacho | Validación común con control de despacho y guía adjunta |
 | 13. Liquidación y pago | Sin ajustes pendientes y saldo en cero |
 
-- [ ] Reunir estas reglas en una sola función de `services/` que devuelva el motivo del bloqueo.
-- [ ] En la etapa 8, el adjunto del formulario de avance pasa a ser opcional: el comprobante se registra en Facturación.
-- [ ] Mantener los documentos automáticos que ya se generan.
-- [ ] Las ventas de ejemplo no tienen ficha. Deben poder vincularse y continuar.
+- [x] Reunir estas reglas en una sola función de `services/` que devuelva el motivo del bloqueo.
+- [x] En la etapa 8, el adjunto del formulario de avance pasa a ser opcional: el comprobante se registra en Facturación.
+- [x] Mantener los documentos automáticos que ya se generan.
+- [x] Las ventas de ejemplo no tienen ficha. Deben poder vincularse y continuar.
 
 **Se considera terminada cuando:** una venta de contado sin cobrar no llega a despacho y una venta con saldo no se cierra.
 
@@ -325,37 +320,47 @@ Al solicitar se piden tipo, importe no negativo y motivo. La decisión es «Conf
 | Refacturación | Existe factura y su valor neto ya es cero |
 | Cancelación comercial antes de facturar | Sin comprobante ni cobro neto. Marca `cancelled` y revoca enlaces |
 
-- [ ] «Anulaciones y notas de crédito» muestra todo salvo devoluciones y reembolsos, que van en su propia pantalla.
-- [ ] Un ajuste ya decidido no se vuelve a decidir. El comprobante y los cobros originales no se borran.
+- [x] «Anulaciones y notas de crédito» muestra todo salvo devoluciones y reembolsos, que van en su propia pantalla.
+- [x] Un ajuste ya decidido no se vuelve a decidir. El comprobante y los cobros originales no se borran.
 
 ### Resto
 
-- [ ] Metas y comisiones: por asesor, cotizaciones, confirmado, facturas de prueba y cobro neto. La política de comisiones sigue pendiente; no inventarla.
-- [ ] Dashboard: tarjeta «Control financiero» con fichas completas, enlaces pendientes, ajustes pendientes y cartera vencida. «Ventas cobradas» usa el cobro neto.
-- [ ] Bandeja: «Alertas financieras» con ajustes pendientes y cartera vencida; ambas suman al contador de avisos.
-- [ ] Integraciones: sustituir «Facturación electrónica» por «Ecuafact / SRI» y añadir «Kushki», ambas pendientes de conexión.
-- [ ] Renombrar «Facturación» como «Facturación electrónica».
+- [x] Metas y comisiones: por asesor, cotizaciones, confirmado, facturas de prueba y cobro neto. La política de comisiones sigue pendiente; no inventarla.
+- [x] Dashboard: tarjeta «Control financiero» con fichas completas, enlaces pendientes, ajustes pendientes y cartera vencida. «Ventas cobradas» usa el cobro neto.
+- [x] Bandeja: «Alertas financieras» con ajustes pendientes y cartera vencida; ambas suman al contador de avisos.
+- [x] Integraciones: sustituir «Facturación electrónica» por «Ecuafact / SRI» y añadir «Kushki», ambas pendientes de conexión.
+- [x] Renombrar «Facturación» como «Facturación electrónica».
 
 ## A7. Comprobación de igualdad
 
 Haz cada caso en la referencia y en este proyecto, con datos inventados:
 
-- [ ] Las 43 opciones de menú abren y están en el mismo orden.
-- [ ] Venta de contado completa, de prospecto a cierre.
-- [ ] Venta con anticipo: despacho tras el anticipo y cierre solo con saldo cero.
-- [ ] Venta a crédito: despacho con saldo pendiente, sin poder cerrarse.
-- [ ] Venta por convenio con responsable de pago.
-- [ ] Dos ventas que juntas superan el cupo.
-- [ ] Cambio de una cotización aceptada: nueva versión, enlaces revocados y nueva aprobación.
-- [ ] Referencia de cobro repetida y cobro mayor que el saldo.
-- [ ] Nota de crédito parcial, reembolso y cancelación comercial.
-- [ ] Venta con dos proveedores: dos órdenes de pedido, sin precios de venta.
-- [ ] Datos de un respaldo de cada versión, sin pérdidas.
-- [ ] Siguen funcionando el Excel, la búsqueda por identificación y los tamaños de letra.
-- [ ] Tema claro, tema oscuro y móvil.
-- [ ] `pnpm build` y `pnpm lint` sin errores.
+- [x] Las 43 opciones de menú abren y están en el mismo orden.
+- [x] Venta de contado completa, de prospecto a cierre.
+- [x] Venta con anticipo: despacho tras el anticipo y cierre solo con saldo cero.
+- [x] Venta a crédito: despacho con saldo pendiente, sin poder cerrarse.
+- [x] Venta por convenio con responsable de pago.
+- [x] Dos ventas que juntas superan el cupo.
+- [x] Cambio de una cotización aceptada: nueva versión, enlaces revocados y nueva aprobación.
+- [x] Referencia de cobro repetida y cobro mayor que el saldo.
+- [x] Nota de crédito parcial, reembolso y cancelación comercial.
+- [x] Venta con dos proveedores: dos órdenes de pedido, sin precios de venta.
+- [x] Datos de un respaldo de cada versión, sin pérdidas.
+- [x] Siguen funcionando el Excel, la búsqueda por identificación y los tamaños de letra.
+- [x] Tema claro, tema oscuro y móvil.
+- [x] `pnpm build` y `pnpm lint` sin errores.
 
 **Publicación:** solo la decide Raul; un agente no publica. Debe hacerse en `posierp.netlify.app`, porque en otra dirección los usuarios no verían sus datos. Antes, volver a pedir respaldos. La carpeta que genera la compilación es `v_2/dist`.
+
+### Diferencias encontradas con la referencia
+
+Ninguna cambia el importe, el saldo ni las condiciones de avance de una venta. Se conservan salvo que Raul indique otra cosa:
+
+- Descuento, envío o impuesto fuera de rango: la referencia los corrige sin avisar y guarda la cotización; aquí se bloquea con un aviso, como pide A2.
+- Una venta cancelada no aparece en «Mis tareas» ni suma en «Cotizaciones activas».
+- Las fechas financieras llevan el año. «Enlaces de pago» añade la columna «Vence» y «Aprobaciones financieras», la columna «Saldo».
+- Los avisos explican el motivo concreto del bloqueo, y se ocultan los botones que no se pueden usar.
+- Falta el borrador de WhatsApp: en su lugar está «Copiar mensaje» (ver A2).
 
 ### Comportamientos dudosos de la referencia
 
@@ -368,6 +373,7 @@ Para mantener la igualdad, **cópialos en la Parte A** y consulta después si se
 - «Bodega» y «Despachos» muestran las mismas operaciones.
 - La cédula y el RUC solo se validan por cantidad de dígitos.
 - Se puede ingresar una venta directamente como orden confirmada, sin cotización.
+- Tras anular por completo una factura, el comprobante sigue contando como adjunto y el saldo queda en cero: la venta puede despacharse y cerrarse sin otra factura. «Refacturación» solo deja constancia; no permite registrar un comprobante nuevo.
 
 ---
 
@@ -410,3 +416,11 @@ La fuente de los requisitos es «POSI ERP - Documento maestro de arquitectura y 
 | Fecha | Fase | Qué se hizo | Comprobado | Pendiente |
 |---|---|---|---|---|
 | 2026-12-28 | — | Comparación con `posierp` y creación de este plan | Lectura del código de ambas versiones, sin probarlas en pantalla | Empezar por A0 |
+| 2026-12-28 | A0 | Se conserva el `.gitignore` de la raíz y se descarta pedir respaldos porque nadie usa `posierp` | `dev` igual que GitHub; `pnpm build` y `pnpm lint` sin errores | Aprobaciones de la tabla de estado |
+| 2026-12-28 | A1 | Datos nuevos y conversión de los guardados, fichas de clientes, dos pantallas, vinculación con ventas y cotizador, canal `PosiEmpresa` | `pnpm build` y `pnpm lint`; en pantalla: datos de ambas versiones sin pérdidas, validaciones, duplicados, copias de ventas intactas, tema claro, oscuro y móvil | Nada; aprobada por la persona |
+| 2026-12-28 | A2 | Descuento, envío e impuesto; versiones; vista y respuesta del cliente; documentos con copia de sus datos; borrador de correo y «Copiar mensaje» | `pnpm build` y `pnpm lint`; en pantalla: validaciones, misma operación al revisar, v1 impresa igual tras cambiar precios y ficha, bloqueos por cobro, etapa, vencimiento y factura; tema claro, oscuro y móvil | Aprobada por la persona. Enlace de WhatsApp: permitido, falta el número. «Copiar mensaje» confirmado por la persona |
+| 2026-12-28 | A3 | Créditos y cupos, convenios, condiciones de la venta y aprobaciones financieras. Se adelantó de A5 una sola regla: al salir de Cotización con crédito aprobado se vuelve a comprobar el cupo | `pnpm build` y `pnpm lint`; en pantalla: validaciones de crédito, convenio y anticipo, dos ventas que superan el cupo, reedición sin contar el saldo dos veces, vencimiento propuesto; tema claro, oscuro y móvil | Nada; aprobada por la persona |
+| 2026-12-28 | A4 | Validación común, solicitudes de enlace, cobros simulados, facturación de prueba, pantallas «Enlaces de pago» y «Conciliación de pagos», y panel del expediente. Se adelantó de A5: para salir de Liquidación el saldo debe ser cero, y el comprobante registrado sustituye al adjunto de la etapa 8 | `pnpm build` y `pnpm lint`; reglas comprobadas una a una; en pantalla: venta de contado de la etapa 8 al cierre, referencia repetida, cobro de más, revocación, archivo grande o no válido y doble clic; tema claro, oscuro y móvil | Nada; aprobada por la persona |
+| 2026-12-28 | A5 | Reglas de avance reunidas en `services/stages.ts`, aviso en el expediente con lo que falta para avanzar y adjunto opcional en la etapa 8 | `pnpm build` y `pnpm lint`; reglas comprobadas una a una; en pantalla: venta de ejemplo de contado, de vincular la ficha en la etapa 6 al cierre, archivo grande y doble clic; tema claro en escritorio y oscuro en móvil | Nada; aprobada por la persona. Los recorridos completos con anticipo, crédito y convenio quedan para A7 |
+| 2026-12-28 | A6 | Ajustes con solicitud y decisión, pantallas «Anulaciones y notas de crédito», «Devoluciones y reembolsos» y «Metas y comisiones», control financiero en el dashboard, alertas en la bandeja y textos. Las ventas canceladas quedan bloqueadas y los ajustes que cambian el saldo revocan los enlaces pendientes | `pnpm build` y `pnpm lint`; 36 comprobaciones de reglas; en pantalla: reembolso rechazado y confirmado, importe de más, cancelación comercial, doble clic, 43 opciones de menú; tema claro y oscuro, escritorio y móvil | Aprobada por la persona. Notas de crédito y anulaciones: reglas comprobadas, recorrido en pantalla pendiente para A7 |
+| 2026-12-28 | A7 | Comparación con la referencia: los mismos pasos y datos inventados en ambas versiones. No hizo falta cambiar código | `pnpm build` y `pnpm lint`; 43 opciones de menú en el mismo orden; ventas de contado con dos proveedores, anticipo, crédito, convenio y cupo; cambio de cotización; ajustes; totales de 27 pantallas; documentos impresos; respaldo de cada versión sin pérdidas; Excel, búsqueda y tamaños de letra; tema claro, oscuro y móvil. Los pasos se ejecutaron con un guion que pulsa los botones y rellena los formularios | Aprobada por la persona. Publicación: la decide Raul; antes, volver a pedir respaldos |

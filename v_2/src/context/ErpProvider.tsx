@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { PrintDocument } from '../components/shared/PrintDocument'
 import { groupOf, PERSONAL_GROUP } from '../data/navigation'
-import { createSeed } from '../data/seed'
+import { emptyQuote } from '../services/quotes'
 import {
+  createDatabase,
   DB_KEY,
   loadCrmView,
   loadDatabase,
@@ -44,11 +45,9 @@ export function ErpProvider({ children }: { children: ReactNode }) {
     Tecnología: 'kanban',
   })
   const [quote, setQuoteState] = useState<QuoteDraft>({
-    clientId: '',
-    client: '',
+    ...emptyQuote(),
     owner: 'Carla',
     channel: 'Corporativo',
-    lines: [],
   })
 
   useEffect(() => {
@@ -119,7 +118,7 @@ export function ErpProvider({ children }: { children: ReactNode }) {
       commit(draft, message)
     },
     resetDatabase: () => {
-      commit(createSeed(), 'Datos de ejemplo restaurados.')
+      commit(createDatabase(), 'Datos de ejemplo restaurados.')
       navigate('dashboard')
     },
     view,
