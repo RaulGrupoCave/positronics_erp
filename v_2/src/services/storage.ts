@@ -1,9 +1,10 @@
 import { PERSONAL_GROUP } from '../data/navigation'
 import { createSeed } from '../data/seed'
-import type { CrmViewMode, Database, StoredDatabase, Theme } from '../types'
+import type { CrmViewMode, Database, PriceList, StoredDatabase, Theme } from '../types'
 import { completeDatabase } from './migration'
 
 export const DB_KEY = 'posi-erp-v1-2026'
+const PRICE_LIST_KEY = 'posi-erp-price-list-v1'
 const THEME_KEY = 'posi-erp-theme-v1'
 const GROUPS_KEY = 'posi-erp-nav-v3'
 const USER_KEY = 'posi-erp-user-v1'
@@ -42,6 +43,10 @@ export function parseDatabase(raw: string | null): Database | null {
 export const createDatabase = (): Database => completeDatabase(createSeed())
 export const loadDatabase = (): Database => parseDatabase(read(DB_KEY)) ?? createDatabase()
 export const saveDatabase = (db: Database) => write(DB_KEY, JSON.stringify(db))
+
+/** Última lista de precios leída de la hoja; se usa mientras llega la nueva o si falla la conexión. */
+export const loadPriceList = () => parse<PriceList>(read(PRICE_LIST_KEY))
+export const savePriceList = (list: PriceList) => write(PRICE_LIST_KEY, JSON.stringify(list))
 
 export const loadTheme = (): Theme => (read(THEME_KEY) === 'dark' ? 'dark' : 'light')
 export const saveTheme = (theme: Theme) => write(THEME_KEY, theme)

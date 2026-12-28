@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CustomerCard } from "../components/shared/CustomerCard";
 import { CustomerSelect } from "../components/shared/CustomerSelect";
+import { ProductSearch } from "../components/shared/ProductSearch";
 import {
   Button,
   Card,
@@ -11,6 +12,7 @@ import {
   SelectField,
 } from "../components/ui";
 import { useErp } from "../context/ErpContext";
+import { usePriceList } from "../context/usePriceList";
 import { channels, SALE_STAGE } from "../data/constants";
 import {
   cleanTaxId,
@@ -20,16 +22,18 @@ import {
 import {
   addQuoteVersion,
   emptyQuote,
+  hasPendingCost,
   linesCost,
   quoteError,
   quoteTotals,
   reviseError,
 } from "../services/quotes";
+import { UNASSIGNED_SUPPLIER } from "../services/priceList";
 import { newSaleRecords } from "../services/sales";
 import { canSeeCosts, needOwnSale, seesOnlyOwnSales } from "../services/permissions";
 import { assignableReps } from "../services/users";
 import type { Sale, SaleLine } from "../types";
-import { iso } from "../utils/dates";
+import { dateTimeLabel, iso } from "../utils/dates";
 import { money, sum, uid } from "../utils/format";
 
 interface CellInputProps {
@@ -76,7 +80,11 @@ export function QuotePage() {
   const owner = seesOnlyOwnSales(user) ? user.name : quote.owner;
   const showCosts = canSeeCosts(user);
   const revised = db.sales.find((s) => s.id === quote.reviseId);
-  const [productId, setProductId] = useState(db.products[0]?.id ?? "");
+  const { list, loading, failed, refresh } = usePriceList();
+  const priceItems = list?.items ?? [];
+  const [productCode, setProductCode] = useState("");
+  // Se busca en la lista vigente: si la hoja cambia el precio, se usa el nuevo.
+  const product = priceItems.find((p) => p.code === productCode);
   const [qty, setQty] = useState("1");
 
   const customers = completeCustomers(db);
@@ -103,6 +111,23 @@ export function QuotePage() {
 
   const totals = quoteTotals(quote);
   const cost = linesCost(lines);
+  const costPending = hasPendingCost(lines);
+
+  const unpriced = priceItems.filter((p) => p.price === null).length;
+  const listStatus = [
+    failed &&
+      (list
+        ? "No se pudo actualizar. Se usa la última lista guardada."
+        : "No se pudo cargar la lista de precios. Revisa tu conexión e inténtalo de nuevo."),
+    !list && !failed && "Cargando la lista de precios…",
+    list &&
+      `${list.items.length} productos · Actualizado: ${dateTimeLabel(list.at)}`,
+    unpriced > 0 && `${unpriced} sin precio en la hoja`,
+    !!list?.skipped &&
+      `${list.skipped} filas omitidas por estar incompletas o repetir un código`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const updateLine = (index: number, patch: Partial<SaleLine>) =>
     setQuote({
@@ -110,20 +135,27 @@ export function QuotePage() {
     });
 
   const addLine = () => {
-    const product = db.products.find((p) => p.id === productId);
     const units = Number(qty || 1);
-    if (!product || !Number.isInteger(units) || units < 1) {
+    if (!product?.price || !Number.isInteger(units) || units < 1) {
       notify("Selecciona un producto y cantidad válida.");
       return;
     }
-    const { sku, name, supplier, cost, shipping, price } = product;
     setQuote({
       lines: [
         ...lines,
-        { sku, name, supplier, cost, shipping, price, qty: units },
+        {
+          sku: product.code,
+          name: product.name,
+          supplier: UNASSIGNED_SUPPLIER,
+          cost: 0,
+          shipping: 0,
+          price: product.price,
+          qty: units,
+          costPending: true,
+        },
       ],
     });
-    setProductId(db.products[0].id);
+    setProductCode("");
     setQty("1");
   };
 
@@ -168,7 +200,7 @@ export function QuotePage() {
         subtitle={
           revised
             ? `Nueva versión de ${revised.id} · ${revised.client}`
-            : "Productos del catálogo maestro y costos vigentes"
+            : "Productos y precios de contado de la hoja de Google Sheets"
         }
       >
         <Button icon="x" onClick={() => setQuote(emptyQuote())}>
@@ -237,19 +269,11 @@ export function QuotePage() {
         <div className="card">
           <h2>Agregar producto</h2>
           <div className="formgrid gap">
-            <label className="field wide">
-              <span>Producto / proveedor</span>
-              <select
-                value={productId}
-                onChange={(e) => setProductId(e.target.value)}
-              >
-                {db.products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} | {p.supplier} | {money(p.price)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <ProductSearch
+              items={priceItems}
+              selected={product}
+              onSelect={(item) => setProductCode(item?.code ?? "")}
+            />
             <Field
               label="Cantidad"
               type="number"
@@ -263,6 +287,24 @@ export function QuotePage() {
                 Agregar
               </Button>
             </div>
+          </div>
+          {product && (
+            <p className="smallnote">
+              Código {product.code} · Precio contado{" "}
+              {money(product.price ?? 0)}
+            </p>
+          )}
+          <div className="price-status">
+            <p className="smallnote" role="status">
+              {listStatus}
+            </p>
+            <Button
+              variant="small"
+              disabled={loading}
+              onClick={refresh}
+            >
+              {loading ? "Actualizando…" : "Actualizar ahora"}
+            </Button>
           </div>
         </div>
       </div>
@@ -282,7 +324,10 @@ export function QuotePage() {
             cells: [
               <>
                 {l.name}
-                <div className="subcell">{l.supplier}</div>
+                <div className="subcell">
+                  Código {l.sku}
+                  {!l.costPending && ` · ${l.supplier}`}
+                </div>
               </>,
               <CellInput
                 label={`Cantidad de ${l.name}`}
@@ -297,7 +342,7 @@ export function QuotePage() {
                 step="0.01"
                 onCommit={(price) => updateLine(i, { price })}
               />,
-              ...(showCosts ? [money(l.cost + l.shipping)] : []),
+              ...(showCosts ? [l.costPending ? "Costo pendiente" : money(l.cost + l.shipping)] : []),
               money(l.qty * l.price),
               <Button
                 variant="small"
@@ -345,10 +390,14 @@ export function QuotePage() {
           <KeyValue label="Subtotal estimado" value={money(totals.subtotal)} />
           {showCosts && (
             <>
-              <KeyValue label="Costo total estimado" value={money(cost)} />
+              <KeyValue label="Costo total estimado" value={costPending ? "Costo pendiente" : money(cost)} />
               <KeyValue
                 label="Margen directo"
-                value={money(totals.subtotal - cost)}
+                value={
+                  costPending
+                    ? "Costo pendiente"
+                    : money(totals.subtotal - cost)
+                }
               />
             </>
           )}

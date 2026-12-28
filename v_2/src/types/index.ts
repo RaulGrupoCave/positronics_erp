@@ -73,6 +73,24 @@ export interface SaleLine {
   shipping: number
   price: number
   qty: number
+  /** La lista de precios no trae el costo: los ceros de `cost` y `shipping` no son reales. */
+  costPending?: boolean
+}
+
+/** Producto de la hoja de precios. */
+export interface PriceItem {
+  code: string
+  name: string
+  /** Nulo si la hoja todavía no tiene un precio válido. */
+  price: number | null
+}
+
+export interface PriceList {
+  items: PriceItem[]
+  /** Filas omitidas por estar incompletas o repetir un código. */
+  skipped: number
+  /** Momento de la última lectura correcta. */
+  at: string
 }
 
 export interface Address {

@@ -1,4 +1,5 @@
 import { addressText, taxIdLabel } from '../../services/customers'
+import { hasPendingCost } from '../../services/quotes'
 import { documentData } from '../../services/sales'
 import type { Customer, Sale, SaleDoc } from '../../types'
 import { money, num, sum } from '../../utils/format'
@@ -21,7 +22,7 @@ export function PrintDocument({ sale, doc }: { sale: Sale; doc: SaleDoc }) {
   ) : isSupplierOrder ? (
     <DataTable
       heads={['Producto', 'Cant.', 'Costo de compra', 'Total compra']}
-      rows={lines.map((l, i) => ({ key: i, cells: [l.name, l.qty, money(l.cost), money(l.qty * l.cost)] }))}
+      rows={lines.map((l, i) => ({ key: i, cells: [l.name, l.qty, ...(l.costPending ? ['Pendiente', 'Pendiente'] : [money(l.cost), money(l.qty * l.cost)])] }))}
     />
   ) : (
     <DataTable
@@ -57,7 +58,7 @@ export function PrintDocument({ sale, doc }: { sale: Sale; doc: SaleDoc }) {
         <hr />
         <h3>Productos</h3>
         {lines.length ? table : <p>Detalle referencial de operación.</p>}
-        {isSupplierOrder && <h2>Total de compra: {money(sum(lines, (l) => l.qty * l.cost))}</h2>}
+        {isSupplierOrder && <h2>Total de compra: {hasPendingCost(lines) ? 'Costo pendiente' : money(sum(lines, (l) => l.qty * l.cost))}</h2>}
         {!isSupplierOrder && !isDispatch && (
           <>
             {totals && (

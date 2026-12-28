@@ -8,6 +8,7 @@ import { ROLE } from '../data/users'
 import { canSeeCosts, canSeePrices, hasRole } from '../services/permissions'
 import { isStale, margin } from '../services/catalog'
 import { customerError } from '../services/customers'
+import { hasPendingCost } from '../services/quotes'
 import { reqStats } from '../services/requirements'
 import {
   confirmedSales,
@@ -29,6 +30,8 @@ export function DashboardPage() {
   const showSales = canSeePrices(user) && hasRole(user, ROLE.sales, ROLE.purchases, ROLE.finance)
   const showCosts = canSeeCosts(user)
   const sales = confirmedSales(db.sales)
+  const costedSales = sales.filter((s) => !hasPendingCost(s.lines))
+  const pendingCosts = sales.length - costedSales.length
   const featuredTeam = visibleTeam(db)
     .filter((u) => ['Marketing', 'Tecnología'].includes(u.department))
     .slice(0, 6)
@@ -71,8 +74,10 @@ export function DashboardPage() {
           {showCosts && (
             <Metric
               label="Margen estimado"
-              value={money(sum(sales, (s) => s.amount - s.cost))}
-              detail="Antes de otros costos e impuestos"
+              value={money(sum(costedSales, (s) => s.amount - s.cost))}
+              detail={
+                pendingCosts ? `Sin contar ${pendingCosts} con costo pendiente` : 'Antes de otros costos e impuestos'
+              }
               icon="pie"
             />
           )}
