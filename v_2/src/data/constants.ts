@@ -14,6 +14,28 @@ export const idTypes: Record<string, string> = {
   [ID_TYPE.passport]: 'Pasaporte',
   [ID_TYPE.foreign]: 'Identificación del exterior',
 }
+
+/** Aprobación simulada: la comparten créditos y condiciones de venta. */
+export const APPROVED = 'Aprobado (demo)'
+export const creditStatuses = ['En evaluación', APPROVED, 'Rechazado', 'Suspendido']
+export const financeStatuses = ['Pendiente', 'En evaluación', APPROVED, 'Rechazado']
+
+export const PAYMENT_MODE = {
+  cash: 'Contado',
+  credit: 'Crédito empresarial',
+  advance: 'Anticipo y saldo',
+  agreement: 'Convenio empresarial',
+} as const
+export const paymentModes: string[] = Object.values(PAYMENT_MODE)
+export const billingOptions = [
+  'Solicitud a Financiero',
+  'Automática si es elegible (pendiente de integración)',
+]
+
+export const AGREEMENT_ACTIVE = 'Activo'
+export const agreementTypes = ['Compra institucional', 'Beneficio colaboradores', 'Descuento de nómina']
+export const agreementStatuses = ['Borrador', AGREEMENT_ACTIVE, 'Suspendido']
+
 export const UNASSIGNED = 'Sin asignar'
 
 interface SaleStage {

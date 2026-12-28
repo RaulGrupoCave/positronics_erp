@@ -1,4 +1,4 @@
-import { SALE_STAGE } from '../data/constants'
+import { billingOptions, financeStatuses, PAYMENT_MODE, SALE_STAGE } from '../data/constants'
 import type { Customer, Database, DocSnapshot, Finance, LogEntry, Sale, SaleDoc } from '../types'
 import { stamp } from '../utils/dates'
 import { round, sum } from '../utils/format'
@@ -8,29 +8,34 @@ export const INVOICE_ATTACHED = 'Comprobante adjunto (demo)'
 export const LINK_PENDING = 'Pendiente de integración'
 export const LINK_REVOKED = 'Revocado'
 const REFUND = 'Reembolso'
+const INVOICE_CORRECTIONS = ['Anulación de factura', 'Nota de crédito total', 'Nota de crédito parcial']
 const ADJUSTMENT_CONFIRMED = 'Confirmado (demo)'
 
 export const confirmedSales = (sales: Sale[]) => sales.filter((s) => s.stage >= SALE_STAGE.order && !s.cancelled)
 
 export const isClosed = (s: Sale) => s.stage >= SALE_STAGE.closed
 
-/** Cobro neto: lo pagado menos los reembolsos confirmados. */
-export const netPaid = (s: Sale) =>
-  round(
-    Math.max(
-      0,
-      s.paid -
-        sum(
-          s.adjustments.filter((a) => a.type === REFUND && a.status === ADJUSTMENT_CONFIRMED),
-          (a) => a.amount,
-        ),
-    ),
+const confirmedAdjustments = (s: Sale, types: string[]) =>
+  sum(
+    s.adjustments.filter((a) => types.includes(a.type) && a.status === ADJUSTMENT_CONFIRMED),
+    (a) => a.amount,
   )
 
+/** Cobro neto: lo pagado menos los reembolsos confirmados. */
+export const netPaid = (s: Sale) => round(Math.max(0, s.paid - confirmedAdjustments(s, [REFUND])))
+
+/** Factura neta: lo facturado menos las anulaciones y notas de crédito confirmadas. */
+export const netInvoice = (s: Sale) =>
+  round(Math.max(0, (s.invoice?.amount ?? 0) - confirmedAdjustments(s, INVOICE_CORRECTIONS)))
+
+/** Saldo pendiente. Una solicitud de emisión también cuenta como factura. */
+export const saleBalance = (s: Sale) =>
+  round(Math.max(0, (s.invoice ? netInvoice(s) : s.amount) - netPaid(s)))
+
 export const emptyFinance = (): Finance => ({
-  mode: 'Contado',
-  status: 'Pendiente',
-  billing: 'Solicitud a Financiero',
+  mode: PAYMENT_MODE.cash,
+  status: financeStatuses[0],
+  billing: billingOptions[0],
 })
 
 /** Datos comerciales y financieros con los que empieza toda venta nueva. */

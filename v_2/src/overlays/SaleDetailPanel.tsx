@@ -17,10 +17,11 @@ import {
 } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { SALE_STAGE, stageRoles, stages } from '../data/constants'
+import { creditAdvanceError } from '../services/finance'
 import { quoteFromSale, quoteMailto, quoteMessage, reviseError } from '../services/quotes'
-import { addDoc, addLog, isClosed, saleCustomer } from '../services/sales'
+import { addDoc, addLog, isClosed, saleBalance, saleCustomer } from '../services/sales'
 import type { Sale, SaleDoc } from '../types'
-import { dateLabel, dateTimeLabel, iso, stamp } from '../utils/dates'
+import { dateLabel, dateTimeLabel, fullDateLabel, iso, stamp } from '../utils/dates'
 import { readAttachments, tooLarge } from '../utils/files'
 import { money, unique } from '../utils/format'
 import { formFiles, formValues } from '../utils/forms'
@@ -191,8 +192,31 @@ function QuoteSection({ sale }: { sale: Sale }) {
   )
 }
 
+function FinanceSection({ sale }: { sale: Sale }) {
+  const { openOverlay } = useErp()
+  const { mode, status, billing, due, supply, accepted } = sale.finance
+  return (
+    <PanelSection title="Condiciones comerciales y financieras">
+      <div className="detail-grid">
+        <KeyValue label="Modalidad" value={mode} />
+        <KeyValue label="Aprobación" value={status} />
+        <KeyValue label="Saldo" value={money(saleBalance(sale))} />
+        <KeyValue label="Vencimiento" value={fullDateLabel(due)} />
+        <KeyValue label="Emisión" value={billing} />
+        <KeyValue label="Disponibilidad" value={supply ? 'Verificada (demo)' : 'Pendiente'} />
+        <KeyValue label="Aceptación del cliente" value={accepted ? 'Registrada (demo)' : 'Pendiente'} />
+      </div>
+      <div className="actions gap">
+        <Button variant="small" onClick={() => openOverlay({ type: 'finance-form', saleId: sale.id })}>
+          Condiciones / aprobación
+        </Button>
+      </div>
+    </PanelSection>
+  )
+}
+
 function AdvanceForm({ sale }: { sale: Sale }) {
-  const { notify } = useErp()
+  const { db, notify } = useErp()
   const update = useUpdateSale(sale.id)
   const fileRule = requiredFiles[sale.stage]
   const allowsCredit = sale.stage === SALE_STAGE.purchaseInvoice
@@ -211,6 +235,11 @@ function AdvanceForm({ sale }: { sale: Sale }) {
     }
     if (fileRule && !files.length && !hasCredit) {
       notify(fileRule.missing)
+      return
+    }
+    const creditProblem = creditAdvanceError(db, sale)
+    if (creditProblem) {
+      notify(creditProblem)
       return
     }
     if (tooLarge(files)) {
@@ -334,6 +363,7 @@ export function SaleDetailPanel({ id }: { id: string }) {
         </div>
       </PanelSection>
       <QuoteSection sale={sale} />
+      <FinanceSection sale={sale} />
       {!closed && (
         <PanelSection title="Planificación">
           <PlanForm sale={sale} />

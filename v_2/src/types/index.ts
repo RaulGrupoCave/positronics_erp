@@ -354,6 +354,7 @@ export type ViewId =
   | 'corporate'
   | 'quote'
   | 'orders'
+  | 'agreements'
   | 'after'
   | 'marketing'
   | 'cronopost'
@@ -365,6 +366,8 @@ export type ViewId =
   | 'warehouse'
   | 'dispatch'
   | 'finance'
+  | 'credits'
+  | 'financialApprovals'
   | 'receivables'
   | 'payables'
   | 'treasury'
@@ -421,6 +424,9 @@ export type Overlay =
   | { type: 'sale-new'; customerId?: string; draft?: Record<string, string> }
   | { type: 'sale-detail'; id: string }
   | { type: 'quote-preview'; id: string }
+  | { type: 'credit-form'; customerId: string }
+  | { type: 'agreement-form'; id?: string }
+  | { type: 'finance-form'; saleId: string }
   | { type: 'post-new' }
   | { type: 'post-detail'; id: string }
   | { type: 'campaign'; index?: number }

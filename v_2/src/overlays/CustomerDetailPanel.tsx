@@ -1,7 +1,9 @@
+import { CreditCard } from '../components/shared/CreditCard'
 import { CustomerCard } from '../components/shared/CustomerCard'
 import { SaleTable } from '../components/shared/SaleTable'
 import { Button, Panel, PanelSection } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { COMPANY } from '../data/constants'
 import { customerError, taxIdLabel } from '../services/customers'
 import { emptyQuote } from '../services/quotes'
 
@@ -10,6 +12,7 @@ export function CustomerDetailPanel({ id }: { id: string }) {
   const customer = db.customers.find((c) => c.id === id)
   if (!customer) return null
   const error = customerError(customer)
+  const isCompany = customer.kind === COMPANY
 
   const startQuote = () => {
     setQuote({ ...emptyQuote(), customerId: id, taxId: customer.taxId, owner: customer.owner })
@@ -29,10 +32,20 @@ export function CustomerDetailPanel({ id }: { id: string }) {
         <Button variant="primary" icon="calculator" disabled={!!error} onClick={startQuote}>
           Nueva cotización
         </Button>
+        {isCompany && (
+          <Button icon="credit" onClick={() => openOverlay({ type: 'credit-form', customerId: id })}>
+            Crédito y cupo
+          </Button>
+        )}
       </div>
       <PanelSection title="Historial del cliente">
         <SaleTable sales={db.sales.filter((s) => s.customerId === id)} />
       </PanelSection>
+      {isCompany && (
+        <PanelSection title="Crédito">
+          <CreditCard customer={customer} />
+        </PanelSection>
+      )}
     </Panel>
   )
 }

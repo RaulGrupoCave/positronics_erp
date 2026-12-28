@@ -6,6 +6,7 @@ aporte.
 - 2026-12-28: fase A0 de [PLAN.md](PLAN.md) en curso. Solo faltan las aprobaciones de la tabla de estado.
 - A1 (datos y clientes) terminada y aprobada el 2026-12-28.
 - A2 (cotizador con versiones) terminada y aprobada el 2026-12-28, salvo el enlace a WhatsApp.
+- A3 (crédito, convenios y condiciones financieras) terminada y aprobada el 2026-12-28.
 
 ## Aprendizajes y errores a evitar
 - `main` muestra commits que no están en `dev`, pero son solo fusiones: no hay contenido que traer.
@@ -16,10 +17,13 @@ aporte.
 - No se piden respaldos de `posierp.netlify.app`: aún nadie la usa. Volver a preguntarlo antes de publicar (A7).
 - Todo dato guardado pasa por `completeDatabase` (`services/migration.ts`); si una fase añade campos, se completan ahí.
 - `clientId` solo queda en ventas antiguas, para prellenar fichas. Las ventas nuevas usan `customerId` y `customerSnapshot`.
-- Las reglas de cotización están en `services/quotes.ts`; el cobro neto (`netPaid`), en `services/sales.ts`, listo para A3.
-- WhatsApp se queda en «Copiar mensaje» mientras `AGENTS.md` prohíba conectar con servicios externos.
+- Las reglas de cotización están en `services/quotes.ts`; el cobro neto (`netPaid`), en `services/sales.ts`, igual que la factura neta y el saldo (`saleBalance`).
+- Las reglas de crédito, convenios y condiciones de la venta están en `services/finance.ts` (A3). Los nombres de modalidades y estados son constantes en `data/constants.ts`.
+- Una cotización aprobada a crédito no ocupa cupo hasta la etapa 4. Por eso dos cotizaciones pueden quedar aprobadas, pero `creditAdvanceError` impide que la segunda pase a orden si ya no hay cupo. Al hacer A5, mover esa llamada a la función única de avance.
+- Diferencia con la referencia: al reeditar una venta se calcula el cupo sin ella. La referencia suma su saldo al disponible y, si el cupo ya estaba excedido, permite aprobar de más.
+- El enlace a WhatsApp está permitido en `AGENTS.md` desde el 2026-12-28, pero sigue «Copiar mensaje» hasta que haya un número que conectar.
 - Los documentos automáticos guardan una copia y no se rehacen: si se revisa una venta que ya tenía «Orden de compra», esta conserva los importes anteriores, igual que en la referencia. Consultar si se corrige.
 
 ## Próximos pasos
-- Sigue A3 (crédito, convenios y condiciones financieras).
-- Antes de A3, A4 y A6, obtener las aprobaciones de Raul que indica el plan.
+- Sigue A4 (cobros, enlaces, facturación y conciliación), cuando la persona lo pida.
+- Antes de A4 y A6, obtener las aprobaciones de Raul que indica el plan.

@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
 import { useErp } from '../context/ErpContext'
 import type { ViewId } from '../types'
+import { AgreementsPage } from './AgreementsPage'
 import { ApprovalsPage } from './ApprovalsPage'
 import { CalendarPage } from './CalendarPage'
 import { CampaignsPage } from './CampaignsPage'
 import { CatalogUpdatesPage } from './CatalogUpdatesPage'
+import { CreditsPage } from './CreditsPage'
 import { CrmPage } from './CrmPage'
 import { CronopostPage } from './CronopostPage'
 import { CustomersPage } from './CustomersPage'
@@ -12,6 +14,7 @@ import { DashboardPage } from './DashboardPage'
 import { DocumentsPage } from './DocumentsPage'
 import { EcommercePage } from './EcommercePage'
 import { FinancePage } from './FinancePage'
+import { FinancialApprovalsPage } from './FinancialApprovalsPage'
 import { InboxPage } from './InboxPage'
 import { IntegrationsPage } from './IntegrationsPage'
 import { ProductsPage } from './ProductsPage'
@@ -43,6 +46,7 @@ const pages: Record<ViewId, () => ReactNode> = {
       to={13}
     />
   ),
+  agreements: () => <AgreementsPage />,
   after: () => (
     <SalesStagePage
       title="Posventa y fidelización"
@@ -82,6 +86,8 @@ const pages: Record<ViewId, () => ReactNode> = {
     />
   ),
   finance: () => <FinancePage mode="finance" />,
+  credits: () => <CreditsPage />,
+  financialApprovals: () => <FinancialApprovalsPage />,
   receivables: () => <FinancePage mode="receivables" />,
   payables: () => <FinancePage mode="payables" />,
   treasury: () => <FinancePage mode="treasury" />,

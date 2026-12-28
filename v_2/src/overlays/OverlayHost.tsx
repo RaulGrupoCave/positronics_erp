@@ -1,9 +1,12 @@
 import { useErp } from '../context/ErpContext'
 import type { Overlay } from '../types'
+import { AgreementFormPanel } from './AgreementFormPanel'
 import { CampaignPanel } from './CampaignPanel'
+import { CreditFormPanel } from './CreditFormPanel'
 import { CustomerDetailPanel } from './CustomerDetailPanel'
 import { CustomerFormPanel } from './CustomerFormPanel'
 import { CustomerLinkPanel } from './CustomerLinkPanel'
+import { FinanceFormPanel } from './FinanceFormPanel'
 import { ImportModal } from './ImportModal'
 import { PostDetailPanel } from './PostDetailPanel'
 import { PostNewPanel } from './PostNewPanel'
@@ -45,6 +48,12 @@ function renderOverlay(overlay: Overlay) {
       return <SaleDetailPanel id={overlay.id} />
     case 'quote-preview':
       return <QuotePreviewPanel id={overlay.id} />
+    case 'credit-form':
+      return <CreditFormPanel customerId={overlay.customerId} />
+    case 'agreement-form':
+      return <AgreementFormPanel id={overlay.id} />
+    case 'finance-form':
+      return <FinanceFormPanel saleId={overlay.saleId} />
     case 'post-new':
       return <PostNewPanel />
     case 'post-detail':

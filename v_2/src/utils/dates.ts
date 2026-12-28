@@ -14,6 +14,12 @@ export const dateLabel = (date?: string) =>
     ? new Date(date + 'T12:00:00').toLocaleDateString('es-EC', { day: '2-digit', month: 'short' })
     : 'Sin fecha'
 
+/** Fecha con año, para vigencias y vencimientos que pueden caer en otro año. */
+export const fullDateLabel = (date?: string) =>
+  date
+    ? new Date(date + 'T12:00:00').toLocaleDateString('es-EC', { day: '2-digit', month: 'short', year: 'numeric' })
+    : 'Sin fecha'
+
 export const monthShort = (date: string) =>
   new Date(date + 'T12:00:00').toLocaleDateString('es-EC', { month: 'short' })
 

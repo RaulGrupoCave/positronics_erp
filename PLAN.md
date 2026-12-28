@@ -19,8 +19,8 @@ Este documento permite que cualquier agente o persona continúe el desarrollo si
 |---|---|---|---|
 | A0 | Preparación | En curso: faltan las aprobaciones de Raul | `.gitignore`: confirmado el 2026-12-28 |
 | A1 | Datos y clientes | Terminada | Persona: aprobada el 2026-12-28 |
-| A2 | Cotizador con versiones | Terminada | Persona: aprobada el 2026-12-28. Raul: enlace a WhatsApp, sin aprobar en `AGENTS.md` |
-| A3 | Crédito, convenios y condiciones financieras | Pendiente | Persona: igual que A1. Raul: aprobaciones simuladas |
+| A2 | Cotizador con versiones | Terminada | Persona: aprobada el 2026-12-28. Raul: enlace a WhatsApp permitido el 2026-12-28; falta el número |
+| A3 | Crédito, convenios y condiciones financieras | Terminada | Persona: aprobada el 2026-12-28. Raul: aprobaciones simuladas, aprobadas el 2026-12-28 |
 | A4 | Cobros, enlaces, facturación y conciliación | Pendiente | **Raul: pagos simulados** |
 | A5 | Reglas de avance entre etapas | Pendiente | Persona |
 | A6 | Ajustes, comisiones, alertas y textos | Pendiente | Raul: reembolsos simulados |
@@ -36,7 +36,7 @@ Estados posibles: Pendiente, En curso, En revisión, Terminada, Bloqueada (indic
 |---|---|---|
 | Dónde está | Carpeta `v_2`, rama `dev` | <https://posierp.netlify.app> |
 | Tecnología | React, TypeScript y Vite | Un solo archivo HTML |
-| Opciones de menú | 35 | 43 |
+| Opciones de menú | 38 | 43 |
 | Datos | `localStorage`, clave `posi-erp-v1-2026` | La misma clave, en otra dirección |
 
 - **Referencia fija:** <https://6b2d2a914d868a228682e579--posierp.netlify.app>. Es la copia del 24 de diciembre de 2026 y no debería cambiar aunque se publique otra versión. Compara siempre contra ella. Su código se puede leer con «Ver código fuente».
@@ -54,11 +54,8 @@ Estados posibles: Pendiente, En curso, En revisión, Terminada, Bloqueada (indic
 
 | Menú | Opción | Identificador en la referencia | Fase |
 |---|---|---|---|
-| Comercial | Convenios empresariales | `agreements` | A3 |
 | Comercial | Enlaces de pago | `links` | A4 |
 | Comercial | Metas y comisiones | `commissions` | A6 |
-| Financiero | Créditos y cupos empresariales | `credits` | A3 |
-| Financiero | Aprobaciones financieras | `financialApprovals` | A3 |
 | Financiero | Conciliación de pagos | `conciliation` | A4 |
 | Financiero | Anulaciones y notas de crédito | `adjustments` | A6 |
 | Financiero | Devoluciones y reembolsos | `returns` | A6 |
@@ -188,7 +185,7 @@ total     = subtotal − descuento + envío cobrado + impuesto
 - [x] Cotización impresa: identificación, direcciones, contacto y desglose de totales.
 - [x] Despacho y nota de entrega: dirección y teléfono de entrega, sin precios. Orden de pedido: solo productos y costos de ese proveedor.
 - [x] Borrador de correo con `mailto:`.
-- [ ] Borrador de WhatsApp con `wa.me`. **Necesita aprobación de Raul**, porque pasa teléfono y mensaje a un servicio externo. Si no se aprueba, ofrecer «Copiar mensaje». Por ahora se ofrece «Copiar mensaje».
+- [ ] Borrador de WhatsApp con `wa.me`. Permitido en `AGENTS.md` el 2026-12-28, pero aún no hay un número que conectar. Mientras tanto se ofrece «Copiar mensaje».
 
 **Se considera terminada cuando:** cotizar un prospecto no crea otra operación; tras cambiar precios, la versión 1 se imprime igual que antes.
 
@@ -210,24 +207,24 @@ Aquí «hay factura» significa que existe `invoice`, incluso si solo es una sol
 
 ### Crédito
 
-- [ ] Estados: En evaluación, Aprobado (demo), Rechazado, Suspendido.
-- [ ] Para aprobar: cupo y plazo mayores que cero y vigencia no vencida. El cupo no puede quedar por debajo de la exposición.
-- [ ] Guardar cada evaluación en `history`.
-- [ ] Pantalla «Créditos y cupos empresariales»: cupo, utilizado, disponible y vigencia por empresa.
+- [x] Estados: En evaluación, Aprobado (demo), Rechazado, Suspendido.
+- [x] Para aprobar: cupo y plazo mayores que cero y vigencia no vencida. El cupo no puede quedar por debajo de la exposición.
+- [x] Guardar cada evaluación en `history`.
+- [x] Pantalla «Créditos y cupos empresariales»: cupo, utilizado, disponible y vigencia por empresa.
 
 ### Convenios
 
-- [ ] Tipos: Compra institucional, Beneficio colaboradores, Descuento de nómina. Estados: Borrador, Activo, Suspendido.
-- [ ] Obligatorios: nombre, empresa, tipo, estado, vigencia, responsable, documento y condiciones de pago.
-- [ ] No activar un convenio con fecha vencida. Mostrar «Vencido» cuando pase la fecha.
+- [x] Tipos: Compra institucional, Beneficio colaboradores, Descuento de nómina. Estados: Borrador, Activo, Suspendido.
+- [x] Obligatorios: nombre, empresa, tipo, estado, vigencia, responsable, documento y condiciones de pago.
+- [x] No activar un convenio con fecha vencida. Mostrar «Vencido» cuando pase la fecha.
 
 ### Condiciones de la venta
 
-- [ ] Modalidades: Contado, Crédito empresarial, Anticipo y saldo, Convenio empresarial.
-- [ ] Estados: Pendiente, En evaluación, Aprobado (demo), Rechazado.
-- [ ] Facturación: «Solicitud a Financiero» o «Automática si es elegible (pendiente de integración)».
-- [ ] Campos de `Finance`, con casillas de validación de Compras y aceptación del cliente. La evidencia es obligatoria.
-- [ ] Exigir ficha completa antes de guardar.
+- [x] Modalidades: Contado, Crédito empresarial, Anticipo y saldo, Convenio empresarial.
+- [x] Estados: Pendiente, En evaluación, Aprobado (demo), Rechazado.
+- [x] Facturación: «Solicitud a Financiero» o «Automática si es elegible (pendiente de integración)».
+- [x] Campos de `Finance`, con casillas de validación de Compras y aceptación del cliente. La evidencia es obligatoria.
+- [x] Exigir ficha completa antes de guardar.
 
 | Modalidad | Para aprobar |
 |---|---|
@@ -235,9 +232,9 @@ Aquí «hay factura» significa que existe `invoice`, incluso si solo es una sol
 | Convenio empresarial | Convenio activo y vigente, y responsable de pago |
 | Anticipo y saldo | Vencimiento y anticipo mayor que cero, sin superar la venta |
 
-- [ ] Al reeditar una venta que ya consume cupo, no contar su saldo dos veces.
-- [ ] En crédito sin vencimiento, proponer hoy más los días de plazo.
-- [ ] Pantalla «Aprobaciones financieras» con las ventas desde la etapa 3.
+- [x] Al reeditar una venta que ya consume cupo, no contar su saldo dos veces.
+- [x] En crédito sin vencimiento, proponer hoy más los días de plazo.
+- [x] Pantalla «Aprobaciones financieras» con las ventas desde la etapa 3.
 
 **Se considera terminada cuando:** dos ventas que juntas superan el cupo no pueden aprobarse ambas.
 
@@ -410,4 +407,5 @@ La fuente de los requisitos es «POSI ERP - Documento maestro de arquitectura y 
 | 2026-12-28 | — | Comparación con `posierp` y creación de este plan | Lectura del código de ambas versiones, sin probarlas en pantalla | Empezar por A0 |
 | 2026-12-28 | A0 | Se conserva el `.gitignore` de la raíz y se descarta pedir respaldos porque nadie usa `posierp` | `dev` igual que GitHub; `pnpm build` y `pnpm lint` sin errores | Aprobaciones de la tabla de estado |
 | 2026-12-28 | A1 | Datos nuevos y conversión de los guardados, fichas de clientes, dos pantallas, vinculación con ventas y cotizador, canal `PosiEmpresa` | `pnpm build` y `pnpm lint`; en pantalla: datos de ambas versiones sin pérdidas, validaciones, duplicados, copias de ventas intactas, tema claro, oscuro y móvil | Nada; aprobada por la persona |
-| 2026-12-28 | A2 | Descuento, envío e impuesto; versiones; vista y respuesta del cliente; documentos con copia de sus datos; borrador de correo y «Copiar mensaje» | `pnpm build` y `pnpm lint`; en pantalla: validaciones, misma operación al revisar, v1 impresa igual tras cambiar precios y ficha, bloqueos por cobro, etapa, vencimiento y factura; tema claro, oscuro y móvil | Aprobada por la persona. Enlace de WhatsApp, si Raul lo permite. Probar «Copiar mensaje» en un navegador normal |
+| 2026-12-28 | A2 | Descuento, envío e impuesto; versiones; vista y respuesta del cliente; documentos con copia de sus datos; borrador de correo y «Copiar mensaje» | `pnpm build` y `pnpm lint`; en pantalla: validaciones, misma operación al revisar, v1 impresa igual tras cambiar precios y ficha, bloqueos por cobro, etapa, vencimiento y factura; tema claro, oscuro y móvil | Aprobada por la persona. Enlace de WhatsApp: permitido, falta el número. «Copiar mensaje» confirmado por la persona |
+| 2026-12-28 | A3 | Créditos y cupos, convenios, condiciones de la venta y aprobaciones financieras. Se adelantó de A5 una sola regla: al salir de Cotización con crédito aprobado se vuelve a comprobar el cupo | `pnpm build` y `pnpm lint`; en pantalla: validaciones de crédito, convenio y anticipo, dos ventas que superan el cupo, reedición sin contar el saldo dos veces, vencimiento propuesto; tema claro, oscuro y móvil | Nada; aprobada por la persona |
