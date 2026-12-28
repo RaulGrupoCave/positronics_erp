@@ -26,6 +26,7 @@ import { dateLabel, dateTimeLabel, iso } from '../utils/dates'
 import { readAttachments, tooLarge } from '../utils/files'
 import { money } from '../utils/format'
 import { formFiles, formValues } from '../utils/forms'
+import { whatsappLink } from '../utils/whatsapp'
 
 function useUpdateSale(id: string) {
   const { save, openOverlay } = useErp()
@@ -78,6 +79,8 @@ function DocumentAction({ sale, doc }: { sale: Sale; doc: SaleDoc }) {
 function QuoteSection({ sale }: { sale: Sale }) {
   const { db, setQuote, navigate, openOverlay, notify } = useErp()
   const version = sale.versions.at(-1)
+  // Teléfono actual de la ficha; si ya no existe, el que se guardó con la cotización.
+  const phone = db.customers.find((c) => c.id === sale.customerId)?.phone || version?.customer.phone
   const canRevise = !sale.cancelled && sale.stage <= SALE_STAGE.purchaseCheck
 
   const revise = () => {
@@ -138,6 +141,16 @@ function QuoteSection({ sale }: { sale: Sale }) {
             <a className="btn small" href={quoteMailto(sale, version)}>
               Correo · borrador
             </a>
+            {phone && (
+              <a
+                className="btn small"
+                href={whatsappLink(phone, quoteMessage(sale, version))}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                WhatsApp · borrador
+              </a>
+            )}
             <Button variant="small" onClick={copyMessage}>
               Copiar mensaje
             </Button>
