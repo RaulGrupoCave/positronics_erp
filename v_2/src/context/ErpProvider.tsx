@@ -44,6 +44,7 @@ export function ErpProvider({ children }: { children: ReactNode }) {
     Tecnología: 'kanban',
   })
   const [quote, setQuoteState] = useState<QuoteDraft>({
+    clientId: '',
     client: '',
     owner: 'Carla',
     channel: 'Corporativo',

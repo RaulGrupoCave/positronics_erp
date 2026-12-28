@@ -36,7 +36,7 @@
   border: 1px solid #dce0e6;
   background: #fff;
   color: #343840;
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 600;
   padding: 10px 14px;
   min-height: 40px;
@@ -58,7 +58,7 @@
 }
 
 .btn.small {
-  font-size: 13px;
+  font-size: var(--text-sm);
   min-height: 32px;
   padding: 6px 10px;
 }
@@ -77,7 +77,7 @@
   border: 0;
   background: transparent;
   color: #596473;
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   padding: 4px 0;
 }
@@ -95,12 +95,12 @@
   border-radius: 7px;
   background: white;
   color: #626974;
-  font-size: 23px;
+  font-size: var(--title-6);
 }
 
 @media (max-width: 760px) {
   .btn {
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
 }
 

@@ -21,7 +21,7 @@
 
 .brand-word {
   font-weight: 750;
-  font-size: 37px;
+  font-size: var(--brand-lg);
   letter-spacing: -2.4px;
   line-height: 1;
   color: white;
@@ -32,7 +32,7 @@
 }
 
 .erp-mark {
-  font-size: 12px;
+  font-size: var(--text-xs);
   letter-spacing: .08em;
   background: #575b63;
   border-radius: 7px;
@@ -44,7 +44,7 @@
 .nav-group {
   margin: 11px 0 5px;
   padding: 0 12px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   letter-spacing: .045em;
   text-transform: uppercase;
   font-weight: 600;
@@ -62,7 +62,7 @@
   background: transparent;
   text-align: left;
   padding: 11px 12px;
-  font-size: 14px;
+  font-size: var(--text-base);
   line-height: 1.25;
   min-height: 40px;
   transition: background .12s;
@@ -90,7 +90,7 @@
 }
 
 .nav-count {
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 700;
   margin-left: auto;
   background: #d4b529;
@@ -107,7 +107,7 @@
   margin-top: auto;
   padding: 18px 10px 3px;
   color: #d1d4d9;
-  font-size: 12px;
+  font-size: var(--text-xs);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -120,7 +120,7 @@
 
 @media (max-width: 1120px) {
   .nav-button {
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
 }
 
@@ -163,7 +163,7 @@
 }
 
 .brand-word {
-  font-size: 36px;
+  font-size: var(--brand-sm);
 }
 
 @media (max-width: 1120px) {
@@ -198,7 +198,7 @@
   margin: 4px 0 3px;
   padding: 11px 11px;
   min-height: 40px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   letter-spacing: .035em;
 }
 

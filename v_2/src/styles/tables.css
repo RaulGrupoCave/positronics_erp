@@ -7,11 +7,11 @@
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 
 .table th {
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: #6d7580;
   font-weight: 650;
   text-transform: uppercase;
@@ -53,7 +53,7 @@
 }
 
 .table .subcell {
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: #7b838e;
   margin-top: 3px;
 }
@@ -67,14 +67,14 @@
 .person .avatar {
   width: 30px;
   height: 30px;
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 
 @media (max-width: 760px) {
   .table td,
   .table th {
     padding: 10px 8px;
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
 
   .table .maincell {

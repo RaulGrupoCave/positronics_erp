@@ -10,6 +10,7 @@ import {
   type ImportItem,
   type ImportResult,
 } from '../services/catalog'
+import { excelToCsv } from '../utils/excel'
 import { download } from '../utils/files'
 import { money, num } from '../utils/format'
 import { formValues } from '../utils/forms'
@@ -106,20 +107,36 @@ export function ImportModal() {
   const [analysis, setAnalysis] = useState<{ run: number; result: ImportResult } | null>(null)
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
+    const input = e.target
+    const file = input.files?.[0]
     if (!file) return
+    // Al fallar se quita el archivo elegido, para no confundirlo con los datos que siguen en pantalla.
+    const reject = (message: string) => {
+      input.value = ''
+      notify(message)
+    }
+    const name = file.name.toLowerCase()
+    if (name.endsWith('.xls')) {
+      reject('El formato .xls no es compatible. Guárdalo en Excel como .xlsx.')
+      return
+    }
     try {
-      setText(await file.text())
+      const content = name.endsWith('.xlsx') ? await excelToCsv(file) : await file.text()
+      if (!content.trim()) {
+        reject('El archivo está vacío.')
+        return
+      }
+      setText(content)
       setSource(file.name)
     } catch {
-      notify('No se pudo leer el archivo.')
+      reject('No se pudo leer el archivo.')
     }
   }
 
   const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!text.trim()) {
-      notify('Carga un archivo CSV o pega los datos.')
+      notify('Carga un archivo CSV o Excel, o pega los datos.')
       return
     }
     const { supplier } = formValues(e.currentTarget)
@@ -143,18 +160,18 @@ export function ImportModal() {
     <Panel
       kind="modal"
       title="Importación semanal de catálogo"
-      subtitle="Sube un CSV o pega una lista de precios del proveedor. Antes de guardar se comparan los costos y precios."
+      subtitle="Sube un archivo CSV o Excel, o pega una lista de precios del proveedor. Antes de guardar se comparan los costos y precios."
     >
       <form onSubmit={onSubmit}>
         <div className="formgrid">
           <SelectField
-            label="Proveedor de origen (si falta en el CSV)"
+            label="Proveedor de origen (si falta en el archivo)"
             name="supplier"
             options={[NO_SUPPLIER, ...db.suppliers.map((s) => s.name)]}
           />
           <label className="field">
-            <span>Archivo CSV o TXT</span>
-            <input type="file" accept=".csv,.txt,.tsv,text/csv,text/plain" onChange={onFile} />
+            <span>Archivo Excel (.xlsx), CSV o TXT</span>
+            <input type="file" accept=".xlsx,.csv,.txt,.tsv,text/csv,text/plain" onChange={onFile} />
           </label>
           <label className="field wide">
             <span>Datos del catálogo</span>
@@ -179,7 +196,7 @@ export function ImportModal() {
         </div>
         <div className="smallnote">
           Columnas admitidas: SKU, nombre, proveedor, costo, precio, envío, stock y categoría; se reconocen
-          encabezados comunes. Para Excel, exporta como CSV.
+          encabezados comunes. En Excel se lee solo la primera hoja, con los encabezados en la primera fila.
         </div>
       </form>
       {analysis && <ImportPreview key={analysis.run} result={analysis.result} onApply={onApply} />}

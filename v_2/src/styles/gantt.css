@@ -4,7 +4,7 @@
   align-items: center;
   flex-wrap: wrap;
   margin-bottom: 11px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 
@@ -68,7 +68,7 @@
   color: var(--ink);
   background: var(--white);
   text-align: left;
-  font-size: 13px;
+  font-size: var(--text-sm);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -79,14 +79,14 @@
 }
 
 .gantt-label strong {
-  font-size: 14px;
+  font-size: var(--text-base);
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
 }
 
 .gantt-label span {
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted);
   line-height: 1.3;
 }
@@ -106,7 +106,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted);
   border-left: 1px solid #e5e8ec;
 }
