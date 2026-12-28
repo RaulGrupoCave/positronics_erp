@@ -118,4 +118,16 @@
 
 .cal-event-body {
   flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .cal-event {
+    flex-wrap: wrap;
+  }
+
+  /* Ocupa el resto de la fila de la fecha; el estado y el botón bajan a la siguiente. */
+  .cal-event-body {
+    flex-basis: calc(100% - 68px);
+  }
 }

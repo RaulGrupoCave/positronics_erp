@@ -188,7 +188,7 @@ export function QuotePage() {
               placeholder="Cédula, RUC o pasaporte"
               onChange={(e) => changeTaxId(e.target.value)}
             />
-            <div className="actions gap">
+            <div className="actions align-end">
               <Button
                 icon={incomplete ? "edit" : "plus"}
                 onClick={registerCustomer}

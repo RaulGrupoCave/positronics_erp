@@ -211,8 +211,28 @@
     font-size: var(--title-7);
   }
 
+  .g3,
   .g4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mini-stat {
+    padding: 8px;
+  }
+
+  .mini-stat span {
+    font-size: var(--text-2xs);
+  }
+
+  .mini-stat strong {
+    font-size: var(--title-1);
+  }
+}
+
+/* Con el menú lateral visible, dos columnas dejan las tarjetas demasiado estrechas. */
+@media (max-width: 1000px) {
+  .g2 {
+    grid-template-columns: 1fr;
   }
 }
 

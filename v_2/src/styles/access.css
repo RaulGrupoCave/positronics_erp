@@ -4,7 +4,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 16px;
-  padding: 9px 27px;
+  padding: 9px 30px;
   font-size: var(--text-sm);
   color: #5a4a00;
   background: #fff8d6;
@@ -43,6 +43,12 @@ html[data-theme="dark"] .view-as {
 html[data-theme="dark"] .view-as select {
   background: #2d2f34;
   border-color: #6b6238;
+}
+
+@media (max-width: 1120px) {
+  .view-as {
+    padding: 9px 22px;
+  }
 }
 
 @media (max-width: 760px) {

@@ -164,6 +164,7 @@
   width: 100%;
   min-height: 150px;
   padding: 12px;
+  font-size: var(--text-base);
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--white);
