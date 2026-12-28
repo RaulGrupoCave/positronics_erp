@@ -1,7 +1,7 @@
 import { COMPANY, ID_TYPE, idTypes } from '../data/constants'
 import type { Address, Customer, CustomerPrefill, Database } from '../types'
 import { stamp } from '../utils/dates'
-import { uid } from '../utils/format'
+import { isEmail, uid } from '../utils/format'
 
 const requiredAddress = ['country', 'province', 'city', 'street'] as const
 
@@ -26,7 +26,7 @@ export function customerError(c: Customer): string {
     !/^[\p{L}\p{N} .-]{2,20}$/u.test(c.taxId)
   )
     return 'Ingresa una identificación válida (2–20 caracteres).'
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email ?? '')) return 'Ingresa un correo electrónico válido.'
+  if (!isEmail(c.email ?? '')) return 'Ingresa un correo electrónico válido.'
   if (!/^\+?[\d ()-]{7,25}$/.test(c.phone ?? '') || c.phone.replace(/\D/g, '').length < 7)
     return 'Ingresa un teléfono válido.'
   if (!c.kind || !c.owner) return 'Selecciona el tipo de cliente y el asesor.'

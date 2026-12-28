@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CustomerCard } from "../components/shared/CustomerCard";
 import { CustomerSelect } from "../components/shared/CustomerSelect";
+import { ProductSearch } from "../components/shared/ProductSearch";
 import {
   Button,
   Card,
@@ -11,7 +12,8 @@ import {
   SelectField,
 } from "../components/ui";
 import { useErp } from "../context/ErpContext";
-import { channels, SALE_STAGE, salesReps } from "../data/constants";
+import { usePriceList } from "../context/usePriceList";
+import { channels, SALE_STAGE } from "../data/constants";
 import {
   cleanTaxId,
   completeCustomers,
@@ -20,14 +22,18 @@ import {
 import {
   addQuoteVersion,
   emptyQuote,
+  hasPendingCost,
   linesCost,
   quoteError,
   quoteTotals,
   reviseError,
 } from "../services/quotes";
+import { hasPriceListUrl, UNASSIGNED_SUPPLIER } from "../services/priceList";
 import { newSaleRecords } from "../services/sales";
+import { canSeeCosts, needOwnSale, seesOnlyOwnSales } from "../services/permissions";
+import { assignableReps } from "../services/users";
 import type { Sale, SaleLine } from "../types";
-import { iso } from "../utils/dates";
+import { dateTimeLabel, iso } from "../utils/dates";
 import { money, sum, uid } from "../utils/format";
 
 interface CellInputProps {
@@ -68,10 +74,17 @@ function CellInput({ label, value, min, step, onCommit }: CellInputProps) {
 }
 
 export function QuotePage() {
-  const { db, save, quote, setQuote, notify, navigate, openOverlay } = useErp();
-  const { taxId, customerId, owner, channel, lines } = quote;
+  const { db, user, save, quote, setQuote, notify, navigate, openOverlay } = useErp();
+  const { taxId, customerId, channel, lines } = quote;
+  // La ficha del cliente puede proponer a otro asesor: quien solo ve sus ventas cotiza a su nombre.
+  const owner = seesOnlyOwnSales(user) ? user.name : quote.owner;
+  const showCosts = canSeeCosts(user);
   const revised = db.sales.find((s) => s.id === quote.reviseId);
-  const [productId, setProductId] = useState(db.products[0]?.id ?? "");
+  const { list, loading, failed, refresh } = usePriceList();
+  const priceItems = list?.items ?? [];
+  const [productCode, setProductCode] = useState("");
+  // Se busca en la lista vigente: si la hoja cambia el precio, se usa el nuevo.
+  const product = priceItems.find((p) => p.code === productCode);
   const [qty, setQty] = useState("1");
 
   const customers = completeCustomers(db);
@@ -98,6 +111,26 @@ export function QuotePage() {
 
   const totals = quoteTotals(quote);
   const cost = linesCost(lines);
+  const costPending = hasPendingCost(lines);
+
+  const unpriced = priceItems.filter((p) => p.price === null).length;
+  const listStatus = [
+    !hasPriceListUrl &&
+      "Falta configurar la dirección de la lista de precios (VITE_PRICE_LIST_URL)",
+    failed &&
+      hasPriceListUrl &&
+      (list
+        ? "No se pudo actualizar. Se usa la última lista guardada."
+        : "No se pudo cargar la lista de precios. Revisa tu conexión e inténtalo de nuevo."),
+    !list && !failed && "Cargando la lista de precios…",
+    list &&
+      `${list.items.length} productos · Actualizado: ${dateTimeLabel(list.at)}`,
+    unpriced > 0 && `${unpriced} sin precio en la hoja`,
+    !!list?.skipped &&
+      `${list.skipped} filas omitidas por estar incompletas o repetir un código`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const updateLine = (index: number, patch: Partial<SaleLine>) =>
     setQuote({
@@ -105,20 +138,27 @@ export function QuotePage() {
     });
 
   const addLine = () => {
-    const product = db.products.find((p) => p.id === productId);
     const units = Number(qty || 1);
-    if (!product || !Number.isInteger(units) || units < 1) {
+    if (!product?.price || !Number.isInteger(units) || units < 1) {
       notify("Selecciona un producto y cantidad válida.");
       return;
     }
-    const { sku, name, supplier, cost, shipping, price } = product;
     setQuote({
       lines: [
         ...lines,
-        { sku, name, supplier, cost, shipping, price, qty: units },
+        {
+          sku: product.code,
+          name: product.name,
+          supplier: UNASSIGNED_SUPPLIER,
+          cost: 0,
+          shipping: 0,
+          price: product.price,
+          qty: units,
+          costPending: true,
+        },
       ],
     });
-    setProductId(db.products[0].id);
+    setProductCode("");
     setQty("1");
   };
 
@@ -145,11 +185,12 @@ export function QuotePage() {
       log: [],
       ...newSaleRecords(),
     };
-    save((draft) => {
+    const saved = save(needOwnSale(owner), (draft) => {
       if (!revised) draft.sales.unshift(sale);
       const target = draft.sales.find((s) => s.id === sale.id);
-      if (target) addQuoteVersion(target, customer, quote);
+      if (target) addQuoteVersion(target, customer, { ...quote, owner });
     }, "Cotización guardada.");
+    if (!saved) return;
     setQuote(emptyQuote());
     navigate("crm");
     openOverlay({ type: "sale-detail", id: sale.id });
@@ -162,7 +203,7 @@ export function QuotePage() {
         subtitle={
           revised
             ? `Nueva versión de ${revised.id} · ${revised.client}`
-            : "Productos del catálogo maestro y costos vigentes"
+            : "Productos y precios de contado de la hoja de Google Sheets"
         }
       >
         <Button icon="x" onClick={() => setQuote(emptyQuote())}>
@@ -182,7 +223,7 @@ export function QuotePage() {
               placeholder="Cédula, RUC o pasaporte"
               onChange={(e) => changeTaxId(e.target.value)}
             />
-            <div className="actions gap">
+            <div className="actions align-end">
               <Button
                 icon={incomplete ? "edit" : "plus"}
                 onClick={registerCustomer}
@@ -203,7 +244,7 @@ export function QuotePage() {
 
             <SelectField
               label="Asesor"
-              options={salesReps}
+              options={assignableReps(db, user, owner)}
               value={owner}
               onChange={(e) => setQuote({ owner: e.target.value })}
             />
@@ -231,19 +272,11 @@ export function QuotePage() {
         <div className="card">
           <h2>Agregar producto</h2>
           <div className="formgrid gap">
-            <label className="field wide">
-              <span>Producto / proveedor</span>
-              <select
-                value={productId}
-                onChange={(e) => setProductId(e.target.value)}
-              >
-                {db.products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} | {p.supplier} | {money(p.price)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <ProductSearch
+              items={priceItems}
+              selected={product}
+              onSelect={(item) => setProductCode(item?.code ?? "")}
+            />
             <Field
               label="Cantidad"
               type="number"
@@ -258,6 +291,24 @@ export function QuotePage() {
               </Button>
             </div>
           </div>
+          {product && (
+            <p className="smallnote">
+              Código {product.code} · Precio contado{" "}
+              {money(product.price ?? 0)}
+            </p>
+          )}
+          <div className="price-status">
+            <p className="smallnote" role="status">
+              {listStatus}
+            </p>
+            <Button
+              variant="small"
+              disabled={loading}
+              onClick={refresh}
+            >
+              {loading ? "Actualizando…" : "Actualizar ahora"}
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -267,7 +318,7 @@ export function QuotePage() {
             "Producto",
             "Cant.",
             "Precio unitario",
-            "Costo + envío",
+            ...(showCosts ? ["Costo + envío"] : []),
             "Total",
             "",
           ]}
@@ -276,7 +327,10 @@ export function QuotePage() {
             cells: [
               <>
                 {l.name}
-                <div className="subcell">{l.supplier}</div>
+                <div className="subcell">
+                  Código {l.sku}
+                  {!l.costPending && ` · ${l.supplier}`}
+                </div>
               </>,
               <CellInput
                 label={`Cantidad de ${l.name}`}
@@ -291,7 +345,7 @@ export function QuotePage() {
                 step="0.01"
                 onCommit={(price) => updateLine(i, { price })}
               />,
-              money(l.cost + l.shipping),
+              ...(showCosts ? [l.costPending ? "Costo pendiente" : money(l.cost + l.shipping)] : []),
               money(l.qty * l.price),
               <Button
                 variant="small"
@@ -337,17 +391,26 @@ export function QuotePage() {
         </div>
         <div className="detail-grid gap">
           <KeyValue label="Subtotal estimado" value={money(totals.subtotal)} />
-          <KeyValue label="Costo total estimado" value={money(cost)} />
-          <KeyValue
-            label="Margen directo"
-            value={money(totals.subtotal - cost)}
-          />
+          {showCosts && (
+            <>
+              <KeyValue label="Costo total estimado" value={costPending ? "Costo pendiente" : money(cost)} />
+              <KeyValue
+                label="Margen directo"
+                value={
+                  costPending
+                    ? "Costo pendiente"
+                    : money(totals.subtotal - cost)
+                }
+              />
+            </>
+          )}
           <KeyValue label="Productos" value={sum(lines, (l) => l.qty)} />
         </div>
         <p className="smallnote">
-          Escribe el impuesto, el descuento y el envío cobrado que correspondan.
-          El margen usa el costo interno de envío y no incluye esos valores. Son
-          datos de prueba, no un cálculo tributario validado.
+          Escribe el impuesto, el descuento y el envío cobrado que correspondan.{" "}
+          {showCosts &&
+            "El margen usa el costo interno de envío y no incluye esos valores. "}
+          Son datos de prueba, no un cálculo tributario validado.
         </p>
         <div className="actions gap">
           <Button variant="primary" icon="file" onClick={saveQuote}>

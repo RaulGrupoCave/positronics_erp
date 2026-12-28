@@ -2,6 +2,8 @@ import type { SubmitEvent } from 'react'
 import { CustomerSelect } from '../components/shared/CustomerSelect'
 import { Button, Panel } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { ROLE } from '../data/users'
+import { needSale } from '../services/permissions'
 import { completeCustomers, prefillFrom } from '../services/customers'
 import { addLog, canChangeCustomer, setCustomer } from '../services/sales'
 import { formValues } from '../utils/forms'
@@ -23,7 +25,7 @@ export function CustomerLinkPanel({ saleId }: { saleId: string }) {
       notify('No puede reemplazarse el comprador de un comprobante registrado.')
       return
     }
-    save((draft) => {
+    save(needSale(saleId, ROLE.sales), (draft) => {
       const target = draft.sales.find((s) => s.id === saleId)
       if (!target) return
       setCustomer(target, customer)

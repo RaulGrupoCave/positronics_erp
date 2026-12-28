@@ -3,6 +3,8 @@ import { CreditCard } from '../components/shared/CreditCard'
 import { Button, Field, Panel, SelectField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { creditStatuses } from '../data/constants'
+import { ROLE } from '../data/users'
+import { need } from '../services/permissions'
 import { addCreditReview, creditError } from '../services/finance'
 import { round } from '../utils/format'
 import { formValues } from '../utils/forms'
@@ -29,7 +31,7 @@ export function CreditFormPanel({ customerId }: { customerId: string }) {
       setError(problem)
       return
     }
-    save((draft) => {
+    save(need(ROLE.finance), (draft) => {
       const target = draft.customers.find((c) => c.id === customerId)
       if (target) addCreditReview(target, review)
     }, 'Evaluación de prueba registrada.')

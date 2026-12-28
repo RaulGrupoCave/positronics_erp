@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { PageTitle } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import type { ViewId } from '../types'
 import { AdjustmentsPage } from './AdjustmentsPage'
@@ -113,6 +114,8 @@ const pages: Record<ViewId, () => ReactNode> = {
 
 /** Muestra la página de la vista activa. */
 export function PageRouter() {
-  const { view } = useErp()
+  const { view, canView } = useErp()
+  if (!canView(view))
+    return <PageTitle title="Pantalla no disponible" subtitle="Tu rol en la demostración no incluye esta pantalla." />
   return pages[view]()
 }

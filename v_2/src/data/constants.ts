@@ -1,6 +1,5 @@
 export const departments = ['Coordinación General', 'Comercial', 'Marketing', 'Operaciones', 'Financiero', 'Tecnología']
 
-export const salesReps = ['Carla', 'Héctor', 'Luis', 'Lorena']
 export const channels = ['Corporativo', 'Online', 'Catálogo', 'PosiEmpresa']
 
 export const COMPANY = 'Empresa'
@@ -124,28 +123,3 @@ export const REQ_STAGE = {
   finalApproval: 5,
   delivered: 6,
 } as const
-
-export interface TeamMember {
-  name: string
-  department: string
-  role: string
-}
-
-export const team: TeamMember[] = [
-  { name: 'Carla', department: 'Comercial', role: 'Asesora corporativa' },
-  { name: 'Héctor', department: 'Comercial', role: 'Asesor corporativo' },
-  { name: 'Luis', department: 'Comercial', role: 'Asesor corporativo' },
-  { name: 'Lorena', department: 'Comercial', role: 'Asesora digital' },
-  { name: 'Diseñador 1', department: 'Marketing', role: 'Diseño multimedia' },
-  { name: 'Diseñador 2', department: 'Marketing', role: 'Diseño multimedia' },
-  { name: 'Creadora de contenido', department: 'Marketing', role: 'Contenido' },
-  { name: 'Social Media Manager', department: 'Marketing', role: 'Social media' },
-  { name: 'Compras', department: 'Operaciones', role: 'Abastecimiento' },
-  { name: 'Bodega', department: 'Operaciones', role: 'Distribución' },
-  { name: 'Financiero', department: 'Financiero', role: 'Control financiero' },
-  { name: 'Desarrollador', department: 'Tecnología', role: 'Desarrollo digital' },
-  { name: 'Especialista Ecommerce', department: 'Tecnología', role: 'Ecommerce' },
-  { name: 'Soporte TI', department: 'Tecnología', role: 'Perfil propuesto' },
-]
-
-export const ownerOptions = [UNASSIGNED, ...team.map((m) => m.name)]

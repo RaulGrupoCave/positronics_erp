@@ -21,6 +21,9 @@ export const emptyQuote = (): Omit<QuoteDraft, 'owner' | 'channel'> => ({
 
 export const linesCost = (lines: SaleLine[]) => round(sum(lines, (l) => l.qty * (l.cost + l.shipping)))
 
+/** Hay productos sin costo conocido, así que el costo y el margen no se pueden calcular. */
+export const hasPendingCost = (lines: SaleLine[]) => lines.some((l) => l.costPending)
+
 export function quoteTotals(draft: Pick<QuoteDraft, 'lines' | 'discount' | 'shipping' | 'rate'>): QuoteTotals {
   const subtotal = round(sum(draft.lines, (l) => l.qty * l.price))
   const discount = round(Number(draft.discount))

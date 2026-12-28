@@ -2,9 +2,11 @@ import { useRef, type SubmitEvent } from 'react'
 import { CustomerSelect } from '../components/shared/CustomerSelect'
 import { Button, Field, Panel, SelectField, TextAreaField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
-import { channels, SALE_STAGE, salesReps } from '../data/constants'
+import { channels, SALE_STAGE } from '../data/constants'
+import { canSeeCosts, needOwnSale } from '../services/permissions'
 import { completeCustomers } from '../services/customers'
 import { addDoc, addLog, newSaleRecords, setCustomer } from '../services/sales'
+import { assignableReps } from '../services/users'
 import type { Sale } from '../types'
 import { iso } from '../utils/dates'
 import { uid } from '../utils/format'
@@ -24,7 +26,7 @@ interface SaleNewPanelProps {
 }
 
 export function SaleNewPanel({ customerId, draft = {} }: SaleNewPanelProps) {
-  const { db, save, notify, openOverlay } = useErp()
+  const { db, user, save, notify, openOverlay } = useErp()
   const form = useRef<HTMLFormElement>(null)
   const selected = customerId ?? draft.customerId ?? ''
   const customerOwner = db.customers.find((c) => c.id === selected)?.owner
@@ -50,7 +52,7 @@ export function SaleNewPanel({ customerId, draft = {} }: SaleNewPanelProps) {
       owner: values.owner,
       stage: entry.stage,
       amount: Number(values.amount),
-      cost: Number(values.cost),
+      cost: Number(values.cost ?? 0),
       paid: 0,
       docs: [],
       created: iso(),
@@ -62,8 +64,8 @@ export function SaleNewPanel({ customerId, draft = {} }: SaleNewPanelProps) {
     setCustomer(sale, customer)
     if (entry.stage === SALE_STAGE.order) addDoc(sale, 'Orden de compra')
     if (values.note) addLog(sale, values.note)
-    save((data) => data.sales.unshift(sale), 'Operación registrada.')
-    openOverlay({ type: 'sale-detail', id: sale.id })
+    if (save(needOwnSale(sale.owner), (data) => data.sales.unshift(sale), 'Operación registrada.'))
+      openOverlay({ type: 'sale-detail', id: sale.id })
   }
 
   return (
@@ -83,7 +85,7 @@ export function SaleNewPanel({ customerId, draft = {} }: SaleNewPanelProps) {
           <SelectField
             label="Asesor"
             name="owner"
-            options={salesReps}
+            options={assignableReps(db, user, draft.owner ?? customerOwner)}
             defaultValue={draft.owner ?? customerOwner}
           />
           <Field
@@ -95,14 +97,16 @@ export function SaleNewPanel({ customerId, draft = {} }: SaleNewPanelProps) {
             required
             defaultValue={draft.amount ?? 0}
           />
-          <Field
-            label="Costo directo estimado ($)"
-            name="cost"
-            type="number"
-            min="0"
-            step="0.01"
-            defaultValue={draft.cost ?? 0}
-          />
+          {canSeeCosts(user) && (
+            <Field
+              label="Costo directo estimado ($)"
+              name="cost"
+              type="number"
+              min="0"
+              step="0.01"
+              defaultValue={draft.cost ?? 0}
+            />
+          )}
           <label className="field">
             <span>Etapa de ingreso *</span>
             <select name="entry" defaultValue={draft.entry}>

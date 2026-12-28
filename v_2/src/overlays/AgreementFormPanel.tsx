@@ -2,6 +2,8 @@ import { useState, type SubmitEvent } from 'react'
 import { Button, Field, Panel, SelectField, TextAreaField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { agreementStatuses, agreementTypes, COMPANY } from '../data/constants'
+import { ROLE } from '../data/users'
+import { need } from '../services/permissions'
 import { agreementError } from '../services/finance'
 import type { Agreement } from '../types'
 import { uid } from '../utils/format'
@@ -33,7 +35,7 @@ export function AgreementFormPanel({ id }: { id?: string }) {
       setError(problem)
       return
     }
-    save((draft) => {
+    save(need(ROLE.finance), (draft) => {
       if (agreement) draft.agreements = draft.agreements.map((a) => (a.id === next.id ? next : a))
       else draft.agreements.unshift(next)
     }, 'Convenio guardado.')

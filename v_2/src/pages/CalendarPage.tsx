@@ -3,7 +3,9 @@ import { useErp } from '../context/ErpContext'
 import { stageRoles, UNASSIGNED } from '../data/constants'
 import { isLate, isOpen } from '../services/requirements'
 import { isActive } from '../services/sales'
-import type { Database, Overlay } from '../types'
+import { canOpenView } from '../services/permissions'
+import { concernsUser } from '../services/workload'
+import type { Database, Overlay, User } from '../types'
 import { monthShort } from '../utils/dates'
 
 interface AgendaEvent {
@@ -15,10 +17,10 @@ interface AgendaEvent {
   overlay?: Overlay
 }
 
-function agenda(db: Database): AgendaEvent[] {
+function agenda(db: Database, user: User): AgendaEvent[] {
   const openSales = db.sales.filter((s) => isActive(s))
   const events: AgendaEvent[] = [
-    ...db.requests.filter(isOpen).map((r) => ({
+    ...db.requests.filter((r) => isOpen(r) && concernsUser(user, r)).map((r) => ({
       date: r.due,
       title: r.title,
       detail: `${r.to} · ${r.owner || UNASSIGNED}`,
@@ -26,7 +28,7 @@ function agenda(db: Database): AgendaEvent[] {
       overlay: { type: 'req-detail' as const, id: r.id },
     })),
     ...db.posts
-      .filter((p) => p.state < 3)
+      .filter((p) => p.state < 3 && canOpenView(user, 'cronopost'))
       .map((p) => ({
         date: p.date,
         title: p.title,
@@ -51,7 +53,7 @@ function agenda(db: Database): AgendaEvent[] {
       })),
     ),
     ...db.providerRequests
-      .filter((r) => r.status !== 'Actualizado')
+      .filter((r) => r.status !== 'Actualizado' && canOpenView(user, 'catalogUpdates'))
       .map((r) => ({
         date: r.due,
         title: 'Actualización de catálogo',
@@ -63,8 +65,8 @@ function agenda(db: Database): AgendaEvent[] {
 }
 
 export function CalendarPage() {
-  const { db, navigate, openOverlay } = useErp()
-  const events = agenda(db)
+  const { db, user, navigate, openOverlay } = useErp()
+  const events = agenda(db, user)
   return (
     <>
       <PageTitle title="Calendario" subtitle="Compromisos vinculados a tareas, publicaciones y solicitudes" />

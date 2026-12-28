@@ -1,4 +1,5 @@
-import { Button, Card, DataTable, Flag, PageTitle } from '../components/ui'
+import { OpenButton } from '../components/shared/Access'
+import { Card, DataTable, Flag, PageTitle } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { COMPANY } from '../data/constants'
 import { creditAvailable, creditExposure, isCreditValid } from '../services/finance'
@@ -6,7 +7,7 @@ import { fullDateLabel } from '../utils/dates'
 import { money } from '../utils/format'
 
 export function CreditsPage() {
-  const { db, openOverlay } = useErp()
+  const { db } = useErp()
   return (
     <>
       <PageTitle
@@ -27,9 +28,9 @@ export function CreditsPage() {
                 money(creditExposure(db, c)),
                 money(creditAvailable(db, c)),
                 fullDateLabel(c.credit?.until),
-                <Button variant="small" onClick={() => openOverlay({ type: 'credit-form', customerId: c.id })}>
+                <OpenButton variant="small" overlay={{ type: 'credit-form', customerId: c.id }}>
                   Evaluar
-                </Button>,
+                </OpenButton>,
               ],
             }))}
         />

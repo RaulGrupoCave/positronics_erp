@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type SubmitEvent } from 'react'
 import { Button, DataTable, Flag, Panel, PanelSection, SelectField, type FlagColor } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { ROLE } from '../data/users'
 import {
   analyzeImport,
   applyImport,
@@ -10,6 +11,7 @@ import {
   type ImportItem,
   type ImportResult,
 } from '../services/catalog'
+import { need } from '../services/permissions'
 import { excelToCsv } from '../utils/excel'
 import { download } from '../utils/files'
 import { money, num } from '../utils/format'
@@ -149,8 +151,7 @@ export function ImportModal() {
       return
     }
     const updated = items.filter((i) => i.old).length
-    save(
-      (draft) => applyImport(draft, items, source),
+    save(need(ROLE.purchases), (draft) => applyImport(draft, items, source),
       `Actualización aplicada: ${updated} actualizados, ${items.length - updated} nuevos.`,
     )
     navigate('catalogUpdates')

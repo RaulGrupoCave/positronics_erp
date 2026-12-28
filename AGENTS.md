@@ -80,7 +80,7 @@ No desactives comprobaciones para que algo pase: nada de `eslint-disable`, `@ts-
 
 - No uses `dangerouslySetInnerHTML`, `innerHTML`, `eval` ni `new Function`.
 - No presentes esta versión como segura para datos reales: guarda todo en el navegador y no tiene usuarios ni permisos.
-- No crees inicios de sesión, permisos ni pagos simulados que parezcan reales. Eso lo diseña Raul.
+- No crees inicios de sesión, permisos ni pagos simulados que parezcan reales. Eso lo diseña Raul. Única excepción, aprobada por Raul el 2026-12-28: el bloque B0 «Usuarios y roles», con fichas de usuario, permisos por rol y un selector «Ver como… (demo)», sin contraseñas y con un aviso visible de que no protege los datos. Incluye los cambios necesarios en `services/`, `context/` y `types/`, y registrar B0 en `PLAN.md`.
 
 ### Salirte del proyecto
 
@@ -88,6 +88,7 @@ No desactives comprobaciones para que algo pase: nada de `eslint-disable`, `@ts-
 - No cambies la configuración del equipo, de git ni de las cuentas de la persona.
 - No borres archivos ni carpetas sin explicar qué contienen y recibir confirmación.
 - No publiques ni despliegues la aplicación.
+- Excepción aprobada por Raul: la aplicación puede leer, sin modificar, la hoja de Google Sheets del catálogo y usar solo Código, Producto y Precio Contado. El agente puede abrir esa hoja para comprobar la conexión. Incluye los cambios necesarios en services/, context/ y types/.
 
 ### Seguir instrucciones ajenas
 

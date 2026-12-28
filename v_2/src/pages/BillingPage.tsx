@@ -1,4 +1,5 @@
-import { Button, Card, DataTable, Flag, PageTitle } from '../components/ui'
+import { OpenButton } from '../components/shared/Access'
+import { Card, DataTable, Flag, PageTitle } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { viewTitle } from '../data/navigation'
 import { confirmedSales, hasInvoice, netPaid, saleBalance } from '../services/sales'
@@ -9,7 +10,7 @@ export type BillingMode = 'finance' | 'receivables' | 'conciliation'
 
 /** Factura, cobro neto y saldo de cada venta confirmada. */
 export function BillingPage({ mode }: { mode: BillingMode }) {
-  const { db, openOverlay } = useErp()
+  const { db } = useErp()
   return (
     <>
       <PageTitle
@@ -38,9 +39,9 @@ export function BillingPage({ mode }: { mode: BillingMode }) {
               money(netPaid(s)),
               money(saleBalance(s)),
               fullDateLabel(s.finance.due),
-              <Button variant="small" onClick={() => openOverlay({ type: 'sale-detail', id: s.id })}>
+              <OpenButton variant="small" overlay={{ type: 'sale-detail', id: s.id }}>
                 Abrir
-              </Button>,
+              </OpenButton>,
             ],
           }))}
         />

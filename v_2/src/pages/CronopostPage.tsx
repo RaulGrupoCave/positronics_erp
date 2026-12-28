@@ -1,4 +1,5 @@
-import { Button, Card, DataTable, Flag, Metric, PageTitle } from '../components/ui'
+import { OpenButton } from '../components/shared/Access'
+import { Card, DataTable, Flag, Metric, PageTitle } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import type { Post } from '../types'
 import { dateLabel } from '../utils/dates'
@@ -14,14 +15,14 @@ function Production({ post }: { post: Post }) {
 }
 
 export function CronopostPage() {
-  const { db, openOverlay } = useErp()
+  const { db } = useErp()
   const { posts } = db
   return (
     <>
       <PageTitle title="Cronopost" subtitle="Plan editorial y doble aprobación antes de producir">
-        <Button variant="primary" icon="plus" onClick={() => openOverlay({ type: 'post-new' })}>
+        <OpenButton variant="primary" icon="plus" overlay={{ type: 'post-new' }}>
           Nueva publicación
-        </Button>
+        </OpenButton>
       </PageTitle>
       <div className="grid g4">
         <Metric label="Publicaciones" value={posts.length} detail="Cronopost registrado" icon="calendar" />
@@ -59,9 +60,9 @@ export function CronopostPage() {
               <Approval done={p.state >= 1} />,
               <Approval done={p.state >= 2} />,
               <Production post={p} />,
-              <Button variant="small" onClick={() => openOverlay({ type: 'post-detail', id: p.id })}>
+              <OpenButton variant="small" overlay={{ type: 'post-detail', id: p.id }}>
                 Abrir
-              </Button>,
+              </OpenButton>,
             ],
           }))}
         />

@@ -1,5 +1,6 @@
+import { GoButton } from '../components/shared/Access'
 import { SaleTable } from '../components/shared/SaleTable'
-import { Button, Card, PageTitle } from '../components/ui'
+import { Card, PageTitle } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 
 interface SalesStagePageProps {
@@ -11,13 +12,13 @@ interface SalesStagePageProps {
 
 /** Operaciones del flujo maestro comprendidas entre dos etapas. */
 export function SalesStagePage({ title, subtitle, from, to }: SalesStagePageProps) {
-  const { db, navigate } = useErp()
+  const { db } = useErp()
   return (
     <>
       <PageTitle title={title} subtitle={subtitle}>
-        <Button icon="users" onClick={() => navigate('crm')}>
+        <GoButton icon="users" to="crm">
           Ver CRM
-        </Button>
+        </GoButton>
       </PageTitle>
       <Card title="Operaciones registradas">
         <SaleTable sales={db.sales.filter((s) => !s.cancelled && s.stage >= from && s.stage <= to)} showTarget />

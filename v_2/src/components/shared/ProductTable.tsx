@@ -1,21 +1,24 @@
 import { useErp } from '../../context/ErpContext'
+import { canSeeCosts, canSeePrices } from '../../services/permissions'
 import { isStale, margin } from '../../services/catalog'
 import type { Product } from '../../types'
 import { dateLabel } from '../../utils/dates'
 import { money, num } from '../../utils/format'
-import { Button, DataTable, Flag, MainCell } from '../ui'
+import { OpenButton } from './Access'
+import { DataTable, Flag, MainCell } from '../ui'
 
 export function ProductTable({ products }: { products: Product[] }) {
-  const { db, openOverlay } = useErp()
+  const { db, user } = useErp()
+  const showCosts = canSeeCosts(user)
+  const showPrices = canSeePrices(user)
   return (
     <DataTable
       heads={[
         'Producto / SKU',
         'Proveedor',
-        'Costo compra',
-        'Envío / unidad',
-        'Precio venta',
-        'Margen estimado',
+        ...(showCosts ? ['Costo compra', 'Envío / unidad'] : []),
+        ...(showPrices ? ['Precio venta'] : []),
+        ...(showCosts ? ['Margen estimado'] : []),
         'Disponibilidad',
         'Actualizado',
         '',
@@ -27,18 +30,19 @@ export function ProductTable({ products }: { products: Product[] }) {
           cells: [
             <MainCell title={p.name} detail={`${p.sku} · ${p.cat || 'Sin categoría'}`} />,
             p.supplier,
-            <span className="number">{money(p.cost)}</span>,
-            money(p.shipping),
-            money(p.price),
-            <Flag color={margin(p) < db.settings.margin ? 'red' : 'green'}>{num(margin(p))}%</Flag>,
+            ...(showCosts ? [<span className="number">{money(p.cost)}</span>, money(p.shipping)] : []),
+            ...(showPrices ? [money(p.price)] : []),
+            ...(showCosts
+              ? [<Flag color={margin(p) < db.settings.margin ? 'red' : 'green'}>{num(margin(p))}%</Flag>]
+              : []),
             p.stock ?? 'Por confirmar',
             <Flag color={stale ? 'yellow' : undefined}>
               {dateLabel(p.last)}
               {stale && ' · vencido'}
             </Flag>,
-            <Button variant="small" icon="edit" onClick={() => openOverlay({ type: 'product', id: p.id })}>
+            <OpenButton variant="small" icon="edit" overlay={{ type: 'product', id: p.id }}>
               Editar
-            </Button>,
+            </OpenButton>,
           ],
         }
       })}

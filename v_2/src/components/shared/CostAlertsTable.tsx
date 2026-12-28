@@ -1,11 +1,13 @@
 import { useErp } from '../../context/ErpContext'
+import { ROLE } from '../../data/users'
+import { need } from '../../services/permissions'
 import { money, num } from '../../utils/format'
 import { Button, DataTable, Flag, MainCell } from '../ui'
 
 export function CostAlertsTable() {
   const { db, save } = useErp()
   const markAsRead = (id: string) =>
-    save((draft) => {
+    save(need(ROLE.purchases), (draft) => {
       const alert = draft.alerts.find((a) => a.id === id)
       if (alert) alert.read = true
     }, 'Cambio marcado como revisado.')

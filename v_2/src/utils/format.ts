@@ -20,6 +20,15 @@ export const normalize = (s: string) =>
     .replace(/[^a-z0-9 ]/g, '')
     .trim()
 
+export const initials = (name: string) =>
+  name
+    .split(' ')
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join('')
+
+export const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+
 export const matches = (search: string, ...values: string[]) =>
   !search || values.join(' ').toLowerCase().includes(search.toLowerCase())
 

@@ -2,6 +2,8 @@ import { useState, type SubmitEvent } from 'react'
 import { Button, Field, Panel, SelectField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { paymentMethods } from '../data/constants'
+import { ROLE } from '../data/users'
+import { needSale } from '../services/permissions'
 import { addPayment, paymentError } from '../services/payments'
 import { saleBalance } from '../services/sales'
 import { iso } from '../utils/dates'
@@ -23,7 +25,7 @@ export function PaymentFormPanel({ saleId }: { saleId: string }) {
       setError(problem)
       return
     }
-    save((draft) => {
+    save(needSale(saleId, ROLE.finance), (draft) => {
       const target = draft.sales.find((s) => s.id === saleId)
       if (target) addPayment(target, payment)
     }, 'Cobro de prueba registrado.')

@@ -1,6 +1,7 @@
 import { useEffect, useReducer } from 'react'
 import { Header } from './components/layout/Header'
 import { Sidebar } from './components/layout/Sidebar'
+import { ViewAsBar } from './components/layout/ViewAsBar'
 import { Toast } from './components/layout/Toast'
 import { useErp } from './context/ErpContext'
 import { OverlayHost } from './overlays/OverlayHost'
@@ -24,6 +25,7 @@ function App() {
         <Sidebar />
         <main className="workspace">
           <Header />
+          <ViewAsBar />
           <div className="content">
             <PageRouter key={visit} />
           </div>

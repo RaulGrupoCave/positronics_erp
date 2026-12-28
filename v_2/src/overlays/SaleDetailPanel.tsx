@@ -1,4 +1,5 @@
 import type { SubmitEvent } from 'react'
+import { OpenButton } from '../components/shared/Access'
 import { CustomerCard } from '../components/shared/CustomerCard'
 import { SaleFinanceSection } from '../components/shared/SaleFinanceSection'
 import {
@@ -18,9 +19,11 @@ import {
 } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { SALE_STAGE, stageRoles, stages } from '../data/constants'
+import { ROLE } from '../data/users'
 import { quoteFromSale, quoteMailto, quoteMessage, reviseError } from '../services/quotes'
 import { addLog, isActive, saleCustomer } from '../services/sales'
 import { advanceError, advanceSale, stageBlock, stageFiles } from '../services/stages'
+import { canSeeDoc, canSeePrices, need, needSale, needStage, type Guard } from '../services/permissions'
 import type { Sale, SaleDoc } from '../types'
 import { dateLabel, dateTimeLabel, iso } from '../utils/dates'
 import { readAttachments, tooLarge } from '../utils/files'
@@ -30,8 +33,8 @@ import { whatsappLink } from '../utils/whatsapp'
 
 function useUpdateSale(id: string) {
   const { save, openOverlay } = useErp()
-  return (mutate: (sale: Sale) => void, message: string) => {
-    save((draft) => {
+  return (guard: Guard, mutate: (sale: Sale) => void, message: string) => {
+    save(guard, (draft) => {
       const sale = draft.sales.find((s) => s.id === id)
       if (sale) mutate(sale)
     }, message)
@@ -44,7 +47,7 @@ function PlanForm({ sale }: { sale: Sale }) {
   const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     const { targetDate } = formValues(e.currentTarget)
-    update((s) => {
+    update(needSale(sale.id, ROLE.sales), (s) => {
       s.targetDate = targetDate
       addLog(s, targetDate ? `Fecha objetivo: ${dateLabel(targetDate)}` : 'Fecha objetivo eliminada.')
     }, 'Planificación guardada.')
@@ -77,11 +80,12 @@ function DocumentAction({ sale, doc }: { sale: Sale; doc: SaleDoc }) {
 }
 
 function QuoteSection({ sale }: { sale: Sale }) {
-  const { db, setQuote, navigate, openOverlay, notify } = useErp()
+  const { db, can, setQuote, navigate, openOverlay, notify } = useErp()
+  const canSell = can(need(ROLE.sales))
   const version = sale.versions.at(-1)
   // Teléfono actual de la ficha; si ya no existe, el que se guardó con la cotización.
   const phone = db.customers.find((c) => c.id === sale.customerId)?.phone || version?.customer.phone
-  const canRevise = !sale.cancelled && sale.stage <= SALE_STAGE.purchaseCheck
+  const canRevise = canSell && !sale.cancelled && sale.stage <= SALE_STAGE.purchaseCheck
 
   const revise = () => {
     const customer = saleCustomer(db, sale)
@@ -135,25 +139,29 @@ function QuoteSection({ sale }: { sale: Sale }) {
         )}
         {version && (
           <>
-            <Button variant="small" onClick={() => openOverlay({ type: 'quote-preview', id: sale.id })}>
+            <OpenButton variant="small" overlay={{ type: 'quote-preview', id: sale.id }}>
               Vista cliente
-            </Button>
-            <a className="btn small" href={quoteMailto(sale, version)}>
-              Correo · borrador
-            </a>
-            {phone && (
-              <a
-                className="btn small"
-                href={whatsappLink(phone, quoteMessage(sale, version))}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                WhatsApp · borrador
-              </a>
+            </OpenButton>
+            {canSell && (
+              <>
+                <a className="btn small" href={quoteMailto(sale, version)}>
+                  Correo · borrador
+                </a>
+                {phone && (
+                  <a
+                    className="btn small"
+                    href={whatsappLink(phone, quoteMessage(sale, version))}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    WhatsApp · borrador
+                  </a>
+                )}
+                <Button variant="small" onClick={copyMessage}>
+                  Copiar mensaje
+                </Button>
+              </>
             )}
-            <Button variant="small" onClick={copyMessage}>
-              Copiar mensaje
-            </Button>
           </>
         )}
       </div>
@@ -162,9 +170,10 @@ function QuoteSection({ sale }: { sale: Sale }) {
 }
 
 function AdvanceForm({ sale }: { sale: Sale }) {
-  const { db, save, notify, openOverlay } = useErp()
+  const { allData, save, notify, openOverlay } = useErp()
   const fileRule = stageFiles[sale.stage]
-  const block = stageBlock(db, sale)
+  // El cupo del cliente depende también de ventas de otros asesores.
+  const block = stageBlock(allData, sale)
 
   const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -173,7 +182,7 @@ function AdvanceForm({ sale }: { sale: Sale }) {
     const files = formFiles(form, 'files')
     const values = { note, credit: !!credit, hasFiles: files.length > 0 }
     const problem =
-      advanceError(db, sale, values) ||
+      advanceError(allData, sale, values) ||
       (tooLarge(files) ? 'En la demo, cada adjunto debe pesar menos de 750 KB.' : '')
     if (problem) {
       notify(problem)
@@ -184,7 +193,7 @@ function AdvanceForm({ sale }: { sale: Sale }) {
       const attachments = await readAttachments(files)
       // La lectura de archivos es asíncrona: se valida otra vez con los datos más recientes.
       let conflict = ''
-      save((draft) => {
+      save(needStage(sale.id), (draft) => {
         const target = draft.sales.find((s) => s.id === sale.id)
         if (!target) conflict = 'La operación ya no existe.'
         else if (target.stage !== sale.stage) conflict = 'La operación ya cambió de etapa.'
@@ -229,7 +238,7 @@ function ActivityForm({ sale }: { sale: Sale }) {
     const { activity, nextDate, note } = formValues(e.currentTarget)
     const text = note.trim()
     if (!text) return
-    update((s) => {
+    update(needSale(sale.id), (s) => {
       s.activities = [...(s.activities ?? []), { type: activity, at: iso(), next: nextDate, note: text }]
       addLog(s, `${activity} · ${text}${nextDate ? ` · Próxima acción ${dateLabel(nextDate)}` : ''}`)
     }, 'Actividad comercial registrada.')
@@ -251,38 +260,53 @@ function ActivityForm({ sale }: { sale: Sale }) {
 }
 
 export function SaleDetailPanel({ id }: { id: string }) {
-  const { db, openOverlay } = useErp()
+  const { db, user, can } = useErp()
   const sale = db.sales.find((s) => s.id === id)
   if (!sale) return null
   const customer = saleCustomer(db, sale)
   const active = isActive(sale)
+  const showPrices = canSeePrices(user)
+  const docs = sale.docs.filter((doc) => canSeeDoc(user, doc))
+  // El historial de cobros y ajustes menciona importes.
+  const log = showPrices ? sale.log : sale.log.filter((entry) => !entry.msg.includes('$'))
 
   return (
     <Panel title={sale.client} subtitle={`${sale.id} · ${sale.channel} · ${sale.owner}`}>
       <Stepper steps={stages} current={sale.stage} />
       <div className="detail-grid">
-        <KeyValue label="Etapa actual" value={sale.cancelled ? `Cancelada en ${stages[sale.stage]}` : stages[sale.stage]} />
+        <KeyValue
+          label="Etapa actual"
+          value={sale.cancelled ? `Cancelada en ${stages[sale.stage]}` : stages[sale.stage]}
+        />
         <KeyValue label="Responsable actual" value={stageRoles[sale.stage]} />
-        <KeyValue label="Valor de venta" value={money(sale.amount)} />
-        <KeyValue label="Cobrado" value={money(sale.paid)} />
+        {showPrices && (
+          <>
+            <KeyValue label="Valor de venta" value={money(sale.amount)} />
+            <KeyValue label="Cobrado" value={money(sale.paid)} />
+          </>
+        )}
       </div>
       <PanelSection title="Ficha del cliente">
         <CustomerCard customer={customer} />
         <div className="actions gap">
           {customer ? (
-            <Button variant="small" onClick={() => openOverlay({ type: 'customer-detail', id: customer.id })}>
+            <OpenButton variant="small" overlay={{ type: 'customer-detail', id: customer.id }}>
               Ver ficha
-            </Button>
+            </OpenButton>
           ) : (
-            <Button variant="small" onClick={() => openOverlay({ type: 'customer-link', saleId: id })}>
+            <OpenButton variant="small" overlay={{ type: 'customer-link', saleId: id }}>
               Vincular o registrar cliente
-            </Button>
+            </OpenButton>
           )}
         </div>
       </PanelSection>
-      <QuoteSection sale={sale} />
-      <SaleFinanceSection sale={sale} />
-      {active && (
+      {showPrices && (
+        <>
+          <QuoteSection sale={sale} />
+          <SaleFinanceSection sale={sale} />
+        </>
+      )}
+      {active && can(need(ROLE.sales)) && (
         <PanelSection title="Planificación">
           <PlanForm sale={sale} />
         </PanelSection>
@@ -290,25 +314,29 @@ export function SaleDetailPanel({ id }: { id: string }) {
       {sale.lines.length > 0 && (
         <PanelSection title="Productos de la operación">
           <DataTable
-            heads={['Producto', 'Proveedor', 'Cant.', 'Total']}
+            heads={['Producto', 'Proveedor', 'Cant.', ...(showPrices ? ['Total'] : [])]}
             rows={sale.lines.map((l, i) => ({
               key: i,
-              cells: [l.name, l.supplier, l.qty, money(l.qty * l.price)],
+              cells: [l.name, l.supplier, l.qty, ...(showPrices ? [money(l.qty * l.price)] : [])],
             }))}
           />
         </PanelSection>
       )}
       <PanelSection title="Expediente documental">
-        {sale.docs.map((doc, i) => (
+        {docs.map((doc, i) => (
           <RowLine key={i} label={doc.name}>
             <DocumentAction sale={sale} doc={doc} />
           </RowLine>
         ))}
-        {!sale.docs.length && <p className="secondary">Aún no hay documentos.</p>}
+        {!docs.length && <p className="secondary">Aún no hay documentos.</p>}
       </PanelSection>
       {active ? (
         <PanelSection title="Acción de la etapa">
-          <AdvanceForm sale={sale} />
+          {can(needStage(id)) ? (
+            <AdvanceForm sale={sale} />
+          ) : (
+            <p className="callout neutral">Esta etapa la completa {stageRoles[sale.stage]}.</p>
+          )}
         </PanelSection>
       ) : (
         <PanelSection>
@@ -319,7 +347,7 @@ export function SaleDetailPanel({ id }: { id: string }) {
       )}
       <PanelSection title="Comunicaciones">
         <ActivityForm sale={sale} />
-        <Timeline log={sale.log} />
+        <Timeline log={log} />
       </PanelSection>
     </Panel>
   )

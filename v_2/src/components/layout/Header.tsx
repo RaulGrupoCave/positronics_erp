@@ -1,11 +1,12 @@
 import { useErp } from '../../context/ErpContext'
 import { viewTitle } from '../../data/navigation'
-import { notificationCount } from '../../services/requirements'
+import { notificationCount } from '../../services/workload'
 import { todayLong } from '../../utils/dates'
+import { initials } from '../../utils/format'
 import { Icon } from '../ui'
 
 export function Header() {
-  const { db, view, theme, toggleTheme, navigate, sidebarOpen, setSidebarOpen } = useErp()
+  const { db, user, view, theme, toggleTheme, navigate, sidebarOpen, setSidebarOpen } = useErp()
   const isDark = theme === 'dark'
   const themeLabel = isDark ? 'Modo claro' : 'Modo oscuro'
 
@@ -43,10 +44,10 @@ export function Header() {
           onClick={() => navigate('inbox')}
         >
           <Icon name="bell" />
-          {notificationCount(db) > 0 && <span className="count-dot" />}
+          {notificationCount(db, user) > 0 && <span className="count-dot" />}
         </button>
-        <div className="avatar" title="Coordinación General">
-          CC
+        <div className="avatar" title={`${user.name} · ${user.role}`}>
+          {initials(user.name)}
         </div>
       </div>
     </header>

@@ -1,6 +1,8 @@
 export interface LogEntry {
   at: string
   msg: string
+  /** Nombre de quien lo registró; no existe en entradas antiguas. */
+  by?: string
 }
 
 export interface Attachment {
@@ -59,6 +61,8 @@ export interface Requirement {
   corrections?: number
   attachments?: Attachment[]
   log: LogEntry[]
+  /** Identificador del usuario que lo solicitó. */
+  createdBy?: string
 }
 
 export interface SaleLine {
@@ -69,6 +73,24 @@ export interface SaleLine {
   shipping: number
   price: number
   qty: number
+  /** La lista de precios no trae el costo: los ceros de `cost` y `shipping` no son reales. */
+  costPending?: boolean
+}
+
+/** Producto de la hoja de precios. */
+export interface PriceItem {
+  code: string
+  name: string
+  /** Nulo si la hoja todavía no tiene un precio válido. */
+  price: number | null
+}
+
+export interface PriceList {
+  items: PriceItem[]
+  /** Filas omitidas por estar incompletas o repetir un código. */
+  skipped: number
+  /** Momento de la última lectura correcta. */
+  at: string
 }
 
 export interface Address {
@@ -87,6 +109,7 @@ export interface CreditReview {
   until: string
   note: string
   at: string
+  by?: string
 }
 
 export interface Credit extends CreditReview {
@@ -143,6 +166,8 @@ export interface QuoteVersion {
   lines: SaleLine[]
   totals: QuoteTotals
   decision?: { status: string; evidence: string; at: string }
+  /** Identificador del usuario que la guardó. */
+  by?: string
 }
 
 /** Condiciones financieras; hasta que se registran solo existen los tres primeros campos. */
@@ -199,6 +224,8 @@ export interface Adjustment {
   at: string
   evidence?: string
   reviewed?: string
+  requestedBy?: string
+  reviewedBy?: string
 }
 
 /** Copia de los datos de la venta en el momento de generar un documento. */
@@ -270,6 +297,9 @@ export interface Post {
   format: string
   copy: string
   reqId: string | null
+  createdBy?: string
+  /** Quienes dieron la primera y la segunda aprobación. */
+  approvedBy?: string[]
 }
 
 export interface Campaign {
@@ -318,6 +348,18 @@ export interface Settings {
   margin: number
 }
 
+/** Ficha de un colaborador (demo). No es una cuenta de acceso; el rol ordena la demostración, no protege datos. */
+export interface User {
+  id: string
+  /** Único: identifica al responsable en ventas, clientes, requerimientos y publicaciones. */
+  name: string
+  email: string
+  department: string
+  role: string
+  position: string
+  active: boolean
+}
+
 export interface Database {
   products: Product[]
   suppliers: Supplier[]
@@ -331,14 +373,15 @@ export interface Database {
   settings: Settings
   customers: Customer[]
   agreements: Agreement[]
+  users: User[]
 }
 
 type SaleAdditions = 'versions' | 'finance' | 'links' | 'payments' | 'adjustments'
 export type StoredSale = Omit<Sale, SaleAdditions> & Partial<Pick<Sale, SaleAdditions>>
 
 /** Base guardada por cualquier versión: puede no tener los datos añadidos después. */
-export type StoredDatabase = Omit<Database, 'sales' | 'customers' | 'agreements'> &
-  Partial<Pick<Database, 'customers' | 'agreements'>> & { sales: StoredSale[] }
+export type StoredDatabase = Omit<Database, 'sales' | 'customers' | 'agreements' | 'users'> &
+  Partial<Pick<Database, 'customers' | 'agreements' | 'users'>> & { sales: StoredSale[] }
 
 export type Theme = 'light' | 'dark'
 
@@ -440,3 +483,4 @@ export type Overlay =
   | { type: 'post-new' }
   | { type: 'post-detail'; id: string }
   | { type: 'campaign'; index?: number }
+  | { type: 'user-form'; id?: string }

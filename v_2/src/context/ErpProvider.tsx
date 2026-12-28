@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { PrintDocument } from '../components/shared/PrintDocument'
 import { groupOf, PERSONAL_GROUP } from '../data/navigation'
+import { signChanges } from '../services/audit'
+import { canOpenView, visibleData, type Guard } from '../services/permissions'
 import { emptyQuote } from '../services/quotes'
 import {
   createDatabase,
@@ -10,12 +12,15 @@ import {
   loadDatabase,
   loadOpenGroups,
   loadTheme,
+  loadUserId,
   parseDatabase,
   saveCrmView,
   saveDatabase,
   saveOpenGroups,
   saveTheme,
+  saveUserId,
 } from '../services/storage'
+import { assignableReps, currentUser } from '../services/users'
 import type { Database, Overlay, QuoteDraft, ReqArea, ReqViewMode, Sale, SaleDoc, ViewId } from '../types'
 import { currentMonth } from '../utils/dates'
 import { ErpContext, type ErpContextValue } from './ErpContext'
@@ -23,9 +28,12 @@ import { ErpContext, type ErpContextValue } from './ErpContext'
 const TOAST_MS = 3800
 
 export function ErpProvider({ children }: { children: ReactNode }) {
-  const [db, setDb] = useState(loadDatabase)
+  const [allData, setAllData] = useState(loadDatabase)
   // Última versión de la base: evita perder cambios tras operaciones asíncronas (lectura de archivos).
-  const latestDb = useRef(db)
+  const latestDb = useRef(allData)
+  const [userId, setUserId] = useState(loadUserId)
+  const user = currentUser(allData, userId)
+  const db = useMemo(() => visibleData(allData, user), [allData, user])
 
   const [view, setView] = useState<ViewId>('dashboard')
   const [visit, setVisit] = useState(0)
@@ -44,11 +52,8 @@ export function ErpProvider({ children }: { children: ReactNode }) {
     Marketing: 'kanban',
     Tecnología: 'kanban',
   })
-  const [quote, setQuoteState] = useState<QuoteDraft>({
-    ...emptyQuote(),
-    owner: 'Carla',
-    channel: 'Corporativo',
-  })
+  const newQuote = (owner: string): QuoteDraft => ({ ...emptyQuote(), owner, channel: 'Corporativo' })
+  const [quote, setQuoteState] = useState(() => newQuote(assignableReps(allData, user)[0] ?? ''))
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -70,7 +75,7 @@ export function ErpProvider({ children }: { children: ReactNode }) {
       const next = e.key === DB_KEY ? parseDatabase(e.newValue) : null
       if (!next) return
       latestDb.current = next
-      setDb(next)
+      setAllData(next)
     }
     document.addEventListener('keydown', onKeyDown)
     window.addEventListener('storage', onStorage)
@@ -88,7 +93,7 @@ export function ErpProvider({ children }: { children: ReactNode }) {
 
   const commit = (next: Database, message: string) => {
     latestDb.current = next
-    setDb(next)
+    setAllData(next)
     notify(saveDatabase(next) ? message : 'No se pudo guardar: espacio local insuficiente.')
   }
 
@@ -112,12 +117,33 @@ export function ErpProvider({ children }: { children: ReactNode }) {
 
   const value: ErpContextValue = {
     db,
-    save: (mutate, message) => {
+    allData,
+    save: (guard, mutate, message) => {
+      const problem = guard(latestDb.current, user)
+      if (problem) {
+        notify(problem)
+        return false
+      }
       const draft = structuredClone(latestDb.current)
       mutate(draft)
+      signChanges(latestDb.current, draft, user)
       commit(draft, message)
+      return true
     },
+    user,
+    viewAs: (id) => {
+      const next = currentUser(allData, id)
+      setUserId(next.id)
+      saveUserId(next.id)
+      // El borrador de cotización puede incluir ventas o costos que el nuevo usuario no debe ver.
+      setQuoteState(newQuote(assignableReps(allData, next)[0] ?? ''))
+      navigate('dashboard')
+      notify(`Ahora ves la demo como ${next.name}.`)
+    },
+    can: (guard: Guard) => !guard(allData, user),
+    canView: (next) => canOpenView(user, next),
     resetDatabase: () => {
+      if (!canOpenView(user, 'settings')) return
       commit(createDatabase(), 'Datos de ejemplo restaurados.')
       navigate('dashboard')
     },

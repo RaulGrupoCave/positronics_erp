@@ -1,6 +1,8 @@
 import type { SubmitEvent } from 'react'
 import { Button, Field, Panel, TextAreaField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { ROLE } from '../data/users'
+import { need } from '../services/permissions'
 import { normalize } from '../utils/format'
 import { formValues } from '../utils/forms'
 
@@ -16,7 +18,7 @@ export function SupplierPanel({ name }: { name?: string }) {
       notify('Ya existe este proveedor.')
       return
     }
-    save((draft) => {
+    save(need(ROLE.purchases), (draft) => {
       if (!supplier) {
         draft.suppliers.push(next)
         return

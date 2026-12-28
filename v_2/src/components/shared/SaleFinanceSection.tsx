@@ -1,21 +1,25 @@
 import { useErp } from '../../context/ErpContext'
+import { ROLE } from '../../data/users'
+import { needSale } from '../../services/permissions'
 import { revokeLink } from '../../services/payments'
 import { hasInvoice, LINK_PENDING, netPaid, saleBalance } from '../../services/sales'
 import type { Sale } from '../../types'
 import { fullDateLabel } from '../../utils/dates'
 import { money } from '../../utils/format'
+import { OpenButton } from './Access'
 import { Button, DataTable, Flag, KeyValue, PanelSection } from '../ui'
 import { AdjustmentFlag } from './AdjustmentFlag'
 
 /** Condiciones, cobros, enlaces y factura de una venta dentro de su expediente. */
 export function SaleFinanceSection({ sale }: { sale: Sale }) {
-  const { save, openOverlay } = useErp()
+  const { save, can } = useErp()
+  const canRevoke = needSale(sale.id, ROLE.sales, ROLE.finance)
   const { mode, status, billing, due, supply, accepted } = sale.finance
   const saleId = sale.id
   const balance = saleBalance(sale)
 
   const revoke = (linkId: string) =>
-    save((draft) => {
+    save(canRevoke, (draft) => {
       const target = draft.sales.find((s) => s.id === saleId)
       if (target) revokeLink(target, linkId)
     }, 'Solicitud de enlace revocada.')
@@ -35,27 +39,27 @@ export function SaleFinanceSection({ sale }: { sale: Sale }) {
       </div>
       <div className="actions gap">
         {!sale.cancelled && (
-          <Button variant="small" onClick={() => openOverlay({ type: 'finance-form', saleId })}>
+          <OpenButton variant="small" overlay={{ type: 'finance-form', saleId }}>
             Condiciones / aprobación
-          </Button>
+          </OpenButton>
         )}
         {!sale.cancelled && balance > 0 && (
           <>
-            <Button variant="small" onClick={() => openOverlay({ type: 'payment-link', saleId })}>
+            <OpenButton variant="small" overlay={{ type: 'payment-link', saleId }}>
               Preparar enlace de pago
-            </Button>
-            <Button variant="small" onClick={() => openOverlay({ type: 'payment-form', saleId })}>
+            </OpenButton>
+            <OpenButton variant="small" overlay={{ type: 'payment-form', saleId }}>
               Registrar cobro demo
-            </Button>
+            </OpenButton>
           </>
         )}
-        <Button variant="small" onClick={() => openOverlay({ type: 'invoice-form', saleId })}>
+        <OpenButton variant="small" overlay={{ type: 'invoice-form', saleId }}>
           {hasInvoice(sale) ? 'Ver facturación' : 'Facturación'}
-        </Button>
+        </OpenButton>
         {!sale.cancelled && (
-          <Button variant="small" onClick={() => openOverlay({ type: 'adjustment-form', saleId })}>
+          <OpenButton variant="small" overlay={{ type: 'adjustment-form', saleId }}>
             Solicitar ajuste
-          </Button>
+          </OpenButton>
         )}
       </div>
       {sale.links.length > 0 && (
@@ -69,7 +73,7 @@ export function SaleFinanceSection({ sale }: { sale: Sale }) {
                 money(l.amount),
                 fullDateLabel(l.until),
                 <Flag color={l.status === LINK_PENDING ? 'yellow' : undefined}>{l.status}</Flag>,
-                l.status === LINK_PENDING ? (
+                l.status === LINK_PENDING && can(canRevoke) ? (
                   <Button variant="small" onClick={() => revoke(l.id)}>
                     Revocar
                   </Button>
@@ -108,9 +112,9 @@ export function SaleFinanceSection({ sale }: { sale: Sale }) {
                 a.type,
                 money(a.amount),
                 <AdjustmentFlag status={a.status} />,
-                <Button variant="small" onClick={() => openOverlay({ type: 'adjustment-detail', saleId, id: a.id })}>
+                <OpenButton variant="small" overlay={{ type: 'adjustment-detail', saleId, id: a.id }}>
                   Revisar
-                </Button>,
+                </OpenButton>,
               ],
             }))}
           />

@@ -1,8 +1,9 @@
 import { Button, Card, DataTable, Flag, PageTitle } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { canSeeDoc } from '../services/permissions'
 
 export function DocumentsPage() {
-  const { db, printDocument } = useErp()
+  const { db, user, printDocument } = useErp()
   return (
     <>
       <PageTitle title="Gestión documental" subtitle="Expedientes acumulados por operación" />
@@ -10,7 +11,7 @@ export function DocumentsPage() {
         <DataTable
           heads={['Operación', 'Cliente', 'Documento', 'Tipo', '']}
           rows={db.sales.flatMap((sale) =>
-            sale.docs.map((doc, i) => ({
+            sale.docs.filter((doc) => canSeeDoc(user, doc)).map((doc, i) => ({
               key: `${sale.id}-${i}`,
               cells: [
                 sale.id,

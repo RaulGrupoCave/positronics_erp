@@ -11,6 +11,7 @@ aporte.
 - A5 (reglas de avance entre etapas) terminada y aprobada el 2026-12-28.
 - A6 (ajustes, comisiones, alertas y textos) terminada y aprobada el 2026-12-28.
 - A7 (comprobación de igualdad) terminada y aprobada el 2026-12-28, sin cambios de código. Las diferencias aceptadas están en la sección A7 del plan.
+- B0 (usuarios y roles de demostración) hecha el 2026-12-28; falta que la persona la apruebe en pantalla.
 
 ## Aprendizajes y errores a evitar
 - `main` muestra commits que no están en `dev`, pero son solo fusiones: no hay contenido que traer.
@@ -33,6 +34,10 @@ aporte.
 - El enlace a WhatsApp está permitido en `AGENTS.md` desde el 2026-12-28, pero sigue «Copiar mensaje» hasta que haya un número que conectar.
 - Los documentos automáticos guardan una copia y no se rehacen: si se revisa una venta que ya tenía «Orden de compra», esta conserva los importes anteriores, igual que en la referencia. Consultar si se corrige.
 
+- Los permisos (B0) están en `services/permissions.ts`: una misma regla (`Guard`) oculta el botón, bloquea el panel e impide guardar con `save(guard, …)`. Son una simulación, no seguridad.
+- En el contexto, `db` solo trae las ventas visibles para el usuario y `allData` trae todo: usa `allData` solo para validar (cupos, referencias repetidas).
+- El autor se registra en un único lugar, `signChanges` (`services/audit.ts`). Los registros anteriores muestran «Sin registrar».
+
 ## Próximos pasos
 - Raul decide la publicación en `posierp.netlify.app`; antes hay que volver a pedir respaldos.
-- La Parte B no empieza hasta cerrar la A y acordar el orden con la persona.
+- De la Parte B solo está autorizado B0; el orden de B1–B8 se acuerda con la persona.

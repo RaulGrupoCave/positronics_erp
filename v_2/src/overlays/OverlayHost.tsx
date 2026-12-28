@@ -1,4 +1,6 @@
+import { Panel } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { overlayGuard } from '../services/permissions'
 import type { Overlay } from '../types'
 import { AdjustmentDetailPanel } from './AdjustmentDetailPanel'
 import { AdjustmentFormPanel } from './AdjustmentFormPanel'
@@ -24,6 +26,7 @@ import { SaleDetailPanel } from './SaleDetailPanel'
 import { SaleNewPanel } from './SaleNewPanel'
 import { SupplierPanel } from './SupplierPanel'
 import { SupplierRequestPanel } from './SupplierRequestPanel'
+import { UserFormPanel } from './UserFormPanel'
 
 function renderOverlay(overlay: Overlay) {
   switch (overlay.type) {
@@ -75,10 +78,19 @@ function renderOverlay(overlay: Overlay) {
       return <PostDetailPanel id={overlay.id} />
     case 'campaign':
       return <CampaignPanel index={overlay.index} />
+    case 'user-form':
+      return <UserFormPanel id={overlay.id} />
   }
 }
 
 export function OverlayHost() {
-  const { overlay } = useErp()
-  return overlay && renderOverlay(overlay)
+  const { overlay, allData, user } = useErp()
+  if (!overlay) return null
+  const problem = overlayGuard(overlay)(allData, user)
+  if (!problem) return renderOverlay(overlay)
+  return (
+    <Panel title="Sin permiso" subtitle={`${user.name} · ${user.role}`}>
+      <p className="callout">{problem}</p>
+    </Panel>
+  )
 }

@@ -1,9 +1,10 @@
-import { Button, Card, DataTable, Metric, PageTitle } from '../components/ui'
+import { OpenButton } from '../components/shared/Access'
+import { Card, DataTable, Metric, PageTitle } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { money, num, sum } from '../utils/format'
 
 export function CampaignsPage() {
-  const { db, openOverlay } = useErp()
+  const { db } = useErp()
   const { campaigns } = db
   const spend = sum(campaigns, (c) => c.spend)
   const sales = sum(campaigns, (c) => c.sales)
@@ -13,9 +14,9 @@ export function CampaignsPage() {
         title="Campañas y pauta"
         subtitle="Inversión publicitaria y resultados atribuidos · datos manuales"
       >
-        <Button variant="primary" icon="plus" onClick={() => openOverlay({ type: 'campaign' })}>
+        <OpenButton variant="primary" icon="plus" overlay={{ type: 'campaign' }}>
           Nueva campaña
-        </Button>
+        </OpenButton>
       </PageTitle>
       <div className="grid g4">
         <Metric label="Inversión" value={money(spend)} detail="Registrada" icon="megaphone" />
@@ -35,9 +36,9 @@ export function CampaignsPage() {
               c.leads,
               money(c.sales),
               `${num(c.spend ? c.sales / c.spend : 0)}×`,
-              <Button variant="small" icon="edit" onClick={() => openOverlay({ type: 'campaign', index })}>
+              <OpenButton variant="small" icon="edit" overlay={{ type: 'campaign', index }}>
                 Editar
-              </Button>,
+              </OpenButton>,
             ],
           }))}
         />

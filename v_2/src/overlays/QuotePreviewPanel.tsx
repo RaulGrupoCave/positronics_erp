@@ -1,6 +1,8 @@
 import type { SubmitEvent } from 'react'
 import { Button, DataTable, KeyValue, Panel, PanelSection, SelectField, TextAreaField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { ROLE } from '../data/users'
+import { needSale } from '../services/permissions'
 import { decideQuote, decisionError, quoteDecisions } from '../services/quotes'
 import { dateLabel } from '../utils/dates'
 import { money, num } from '../utils/format'
@@ -8,7 +10,7 @@ import { formValues } from '../utils/forms'
 
 /** Última versión tal como la vería el cliente: sin costos, proveedores ni márgenes. */
 export function QuotePreviewPanel({ id }: { id: string }) {
-  const { db, save, notify, openOverlay, printDocument } = useErp()
+  const { db, can, save, notify, openOverlay, printDocument } = useErp()
   const sale = db.sales.find((s) => s.id === id)
   const version = sale?.versions.at(-1)
   if (!sale || !version) return null
@@ -25,7 +27,7 @@ export function QuotePreviewPanel({ id }: { id: string }) {
       notify(problem)
       return
     }
-    save((draft) => {
+    save(needSale(id, ROLE.sales), (draft) => {
       const target = draft.sales.find((s) => s.id === id)
       if (target) decideQuote(target, values.decision, evidence)
     }, 'Respuesta de prueba registrada.')
@@ -75,6 +77,8 @@ export function QuotePreviewPanel({ id }: { id: string }) {
         )}
         {blocked ? (
           <p className="callout gap">{blocked}</p>
+        ) : !can(needSale(id, ROLE.sales)) ? (
+          <p className="callout neutral gap">La respuesta del cliente la registra Comercial.</p>
         ) : (
           <form className="gap" onSubmit={onSubmit}>
             <div className="formgrid">

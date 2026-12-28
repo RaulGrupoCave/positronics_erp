@@ -1,10 +1,12 @@
 import { useErp } from '../../context/ErpContext'
 import { SALE_STAGE, stages } from '../../data/constants'
+import { canSeePrices } from '../../services/permissions'
 import { isActive } from '../../services/sales'
 import type { Sale } from '../../types'
 import { dateLabel, iso } from '../../utils/dates'
 import { money } from '../../utils/format'
-import { Button, DataTable, Flag, MainCell, type FlagColor } from '../ui'
+import { OpenButton } from './Access'
+import { DataTable, Flag, MainCell, type FlagColor } from '../ui'
 
 function stageColor(stage: number): FlagColor | undefined {
   if (stage === SALE_STAGE.closed) return 'green'
@@ -19,7 +21,8 @@ function TargetDate({ sale }: { sale: Sale }) {
 }
 
 export function SaleTable({ sales, showTarget = false }: { sales: Sale[]; showTarget?: boolean }) {
-  const { openOverlay } = useErp()
+  const { user } = useErp()
+  const showPrices = canSeePrices(user)
   return (
     <DataTable
       heads={[
@@ -27,8 +30,7 @@ export function SaleTable({ sales, showTarget = false }: { sales: Sale[]; showTa
         'Canal',
         'Responsable',
         'Etapa actual',
-        'Valor',
-        'Cobrado',
+        ...(showPrices ? ['Valor', 'Cobrado'] : []),
         ...(showTarget ? ['Fecha objetivo'] : []),
         '',
       ]}
@@ -39,12 +41,11 @@ export function SaleTable({ sales, showTarget = false }: { sales: Sale[]; showTa
           s.channel,
           s.owner,
           s.cancelled ? <Flag color="red">Cancelada</Flag> : <Flag color={stageColor(s.stage)}>{stages[s.stage]}</Flag>,
-          money(s.amount),
-          money(s.paid),
+          ...(showPrices ? [money(s.amount), money(s.paid)] : []),
           ...(showTarget ? [<TargetDate key="target" sale={s} />] : []),
-          <Button variant="small" onClick={() => openOverlay({ type: 'sale-detail', id: s.id })}>
+          <OpenButton variant="small" overlay={{ type: 'sale-detail', id: s.id }}>
             Abrir
-          </Button>,
+          </OpenButton>,
         ],
       }))}
     />

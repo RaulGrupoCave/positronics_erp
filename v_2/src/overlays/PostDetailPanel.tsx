@@ -1,17 +1,20 @@
 import { Button, Flag, KeyValue, Panel, PanelSection, RowLine } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { REQ_STAGE } from '../data/constants'
+import { ROLE } from '../data/users'
+import { authorName } from '../services/audit'
+import { need, needPostApproval } from '../services/permissions'
 import type { Post } from '../types'
 import { dateLabel, iso, stamp } from '../utils/dates'
 import { uid } from '../utils/format'
 
 function PostActions({ post }: { post: Post }) {
-  const { db, save, openOverlay } = useErp()
+  const { db, allData, user, can, save, openOverlay } = useErp()
   const request = db.requests.find((r) => r.id === post.reqId)
 
   /** La segunda aprobación genera el requerimiento de producción. */
   const approve = () =>
-    save((draft) => {
+    save(needPostApproval(post.id), (draft) => {
       const saved = draft.posts.find((p) => p.id === post.id)
       if (!saved || saved.state >= 2) return
       saved.state++
@@ -40,12 +43,14 @@ function PostActions({ post }: { post: Post }) {
     }, 'Aprobación registrada.')
 
   const publish = () =>
-    save((draft) => {
+    save(need(ROLE.marketing), (draft) => {
       const saved = draft.posts.find((p) => p.id === post.id)
       if (saved) saved.state = 3
     }, 'Publicación registrada manualmente.')
 
   if (post.state === 3) return <Flag color="green">Publicado</Flag>
+  const denied = needPostApproval(post.id)(allData, user)
+  if (post.state < 2 && denied) return <p className="callout neutral">{denied}</p>
   if (post.state < 2)
     return (
       <Button variant="primary" icon="check" onClick={approve}>
@@ -61,7 +66,7 @@ function PostActions({ post }: { post: Post }) {
           </Button>
         </RowLine>
       )}
-      {request?.stage === REQ_STAGE.delivered ? (
+      {request?.stage === REQ_STAGE.delivered && can(need(ROLE.marketing)) ? (
         <Button variant="primary" icon="check" onClick={publish}>
           Registrar publicación
         </Button>
@@ -83,8 +88,15 @@ export function PostDetailPanel({ id }: { id: string }) {
       <div className="detail-grid">
         <KeyValue label="Formato" value={post.format} />
         <KeyValue label="Responsable" value={post.owner} />
-        <KeyValue label="Marketing" value={post.state >= 1 ? 'Aprobado' : 'Pendiente'} />
-        <KeyValue label="Coordinación General" value={post.state >= 2 ? 'Aprobado' : 'Pendiente'} />
+        <KeyValue label="Creada por" value={authorName(db, post.createdBy)} />
+        <KeyValue
+          label="Marketing"
+          value={post.state >= 1 ? `Aprobado · ${authorName(db, post.approvedBy?.[0])}` : 'Pendiente'}
+        />
+        <KeyValue
+          label="Coordinación General"
+          value={post.state >= 2 ? `Aprobado · ${authorName(db, post.approvedBy?.[1])}` : 'Pendiente'}
+        />
       </div>
       <PanelSection title="Copy y objetivo">
         <p className="sub">{post.copy}</p>

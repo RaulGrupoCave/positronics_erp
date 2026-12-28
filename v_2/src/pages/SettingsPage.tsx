@@ -1,6 +1,7 @@
 import type { SubmitEvent } from 'react'
 import { Button, Card, Field, PageTitle } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { needCoordinator } from '../services/permissions'
 import { download } from '../utils/files'
 import { formValues } from '../utils/forms'
 
@@ -10,7 +11,7 @@ export function SettingsPage() {
   const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     const { days, threshold, margin } = formValues(e.currentTarget)
-    save((draft) => {
+    save(needCoordinator, (draft) => {
       draft.settings = { days: Number(days), threshold: Number(threshold), margin: Number(margin) }
     }, 'Parámetros guardados.')
   }

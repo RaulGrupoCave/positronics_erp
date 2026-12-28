@@ -5,8 +5,10 @@
 @import './cards.css';
 @import './tables.css';
 @import './forms.css';
+@import './product-search.css';
 @import './feedback.css';
 @import './sidebar.css';
+@import './access.css';
 @import './overlays.css';
 @import './kanban.css';
 @import './crm.css';

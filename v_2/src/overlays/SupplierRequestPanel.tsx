@@ -1,6 +1,8 @@
 import type { SubmitEvent } from 'react'
 import { Button, Field, Panel, SelectField, TextAreaField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { ROLE } from '../data/users'
+import { need } from '../services/permissions'
 import { providerCsv } from '../services/catalog'
 import type { ProviderRequest } from '../types'
 import { iso } from '../utils/dates'
@@ -32,7 +34,7 @@ export function SupplierRequestPanel({ supplier }: { supplier?: string }) {
       skus: unique(products.map((p) => p.sku)),
       status: 'Preparada',
     }
-    save((draft) => draft.providerRequests.unshift(request), 'Solicitud preparada.')
+    save(need(ROLE.purchases), (draft) => draft.providerRequests.unshift(request), 'Solicitud preparada.')
     const slug = request.supplier.replace(/[^a-z0-9]+/gi, '-').toLowerCase()
     download(`catalogo-${slug}.csv`, providerCsv(db.products, request.supplier))
     openOverlay({ type: 'provider-package', id: request.id })
