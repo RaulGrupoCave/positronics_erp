@@ -32,6 +32,10 @@ export const billingOptions = [
   'Automática si es elegible (pendiente de integración)',
 ]
 
+export const LINK_PURPOSE = { balance: 'Total / saldo', advance: 'Anticipo', installment: 'Cuota' } as const
+export const linkPurposes: string[] = Object.values(LINK_PURPOSE)
+export const paymentMethods = ['Transferencia', 'Kushki', 'Otro autorizado']
+
 export const AGREEMENT_ACTIVE = 'Activo'
 export const agreementTypes = ['Compra institucional', 'Beneficio colaboradores', 'Descuento de nómina']
 export const agreementStatuses = ['Borrador', AGREEMENT_ACTIVE, 'Suspendido']

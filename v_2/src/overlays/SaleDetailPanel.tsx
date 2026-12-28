@@ -1,5 +1,6 @@
 import type { SubmitEvent } from 'react'
 import { CustomerCard } from '../components/shared/CustomerCard'
+import { SaleFinanceSection } from '../components/shared/SaleFinanceSection'
 import {
   Button,
   DataTable,
@@ -19,9 +20,9 @@ import { useErp } from '../context/ErpContext'
 import { SALE_STAGE, stageRoles, stages } from '../data/constants'
 import { creditAdvanceError } from '../services/finance'
 import { quoteFromSale, quoteMailto, quoteMessage, reviseError } from '../services/quotes'
-import { addDoc, addLog, isClosed, saleBalance, saleCustomer } from '../services/sales'
+import { addDoc, addLog, hasInvoice, isClosed, saleBalance, saleCustomer } from '../services/sales'
 import type { Sale, SaleDoc } from '../types'
-import { dateLabel, dateTimeLabel, fullDateLabel, iso, stamp } from '../utils/dates'
+import { dateLabel, dateTimeLabel, iso, stamp } from '../utils/dates'
 import { readAttachments, tooLarge } from '../utils/files'
 import { money, unique } from '../utils/format'
 import { formFiles, formValues } from '../utils/forms'
@@ -192,34 +193,13 @@ function QuoteSection({ sale }: { sale: Sale }) {
   )
 }
 
-function FinanceSection({ sale }: { sale: Sale }) {
-  const { openOverlay } = useErp()
-  const { mode, status, billing, due, supply, accepted } = sale.finance
-  return (
-    <PanelSection title="Condiciones comerciales y financieras">
-      <div className="detail-grid">
-        <KeyValue label="Modalidad" value={mode} />
-        <KeyValue label="Aprobación" value={status} />
-        <KeyValue label="Saldo" value={money(saleBalance(sale))} />
-        <KeyValue label="Vencimiento" value={fullDateLabel(due)} />
-        <KeyValue label="Emisión" value={billing} />
-        <KeyValue label="Disponibilidad" value={supply ? 'Verificada (demo)' : 'Pendiente'} />
-        <KeyValue label="Aceptación del cliente" value={accepted ? 'Registrada (demo)' : 'Pendiente'} />
-      </div>
-      <div className="actions gap">
-        <Button variant="small" onClick={() => openOverlay({ type: 'finance-form', saleId: sale.id })}>
-          Condiciones / aprobación
-        </Button>
-      </div>
-    </PanelSection>
-  )
-}
-
 function AdvanceForm({ sale }: { sale: Sale }) {
   const { db, notify } = useErp()
   const update = useUpdateSale(sale.id)
   const fileRule = requiredFiles[sale.stage]
   const allowsCredit = sale.stage === SALE_STAGE.purchaseInvoice
+  // El comprobante registrado en Facturación sustituye al adjunto de esta etapa.
+  const needsFile = !!fileRule && !(sale.stage === SALE_STAGE.saleInvoice && hasInvoice(sale))
   const isSettlement = sale.stage === SALE_STAGE.settlement
 
   const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
@@ -233,7 +213,7 @@ function AdvanceForm({ sale }: { sale: Sale }) {
       notify('Registra una confirmación u observación de la etapa.')
       return
     }
-    if (fileRule && !files.length && !hasCredit) {
+    if (needsFile && !files.length && !hasCredit) {
       notify(fileRule.missing)
       return
     }
@@ -246,8 +226,8 @@ function AdvanceForm({ sale }: { sale: Sale }) {
       notify('En la demo, cada adjunto debe pesar menos de 750 KB.')
       return
     }
-    if (isSettlement && Number(values.paid) < sale.amount) {
-      notify('Para cerrar la operación debes conciliar el cobro total.')
+    if (isSettlement && saleBalance(sale) > 0) {
+      notify('Para cerrar la operación debes registrar los cobros hasta dejar el saldo en cero.')
       return
     }
 
@@ -256,7 +236,6 @@ function AdvanceForm({ sale }: { sale: Sale }) {
       update((s) => {
         // La lectura de archivos es asíncrona: evita avanzar dos veces la misma etapa.
         if (s.stage !== sale.stage) return
-        if (isSettlement) s.paid = Number(values.paid)
         attachments.forEach(({ name, data }) =>
           addDoc(s, `${fileRule.docPrefix} · ${name}`, 'Adjunto', { data, filename: name }),
         )
@@ -274,24 +253,18 @@ function AdvanceForm({ sale }: { sale: Sale }) {
     <form onSubmit={onSubmit}>
       <div className="formgrid">
         <TextAreaField label="Confirmación / observaciones" name="note" />
-        {fileRule && <FileField label={fileRule.label} name="files" accept=".pdf,.jpg,.jpeg,.png,.xml" />}
+        {needsFile && <FileField label={fileRule.label} name="files" accept=".pdf,.jpg,.jpeg,.png,.xml" />}
         {allowsCredit && (
           <label className="check-field wide">
             <input type="checkbox" name="credit" /> Continuar con crédito autorizado (factura pendiente)
           </label>
         )}
-        {isSettlement && (
-          <Field
-            label="Cobro total acumulado"
-            name="paid"
-            type="number"
-            min="0"
-            step="0.01"
-            required
-            defaultValue={sale.paid}
-          />
-        )}
       </div>
+      {isSettlement && saleBalance(sale) > 0 && (
+        <p className="callout gap">
+          Saldo pendiente: {money(saleBalance(sale))}. Regístralo en «Pagos, crédito y facturación» para cerrar.
+        </p>
+      )}
       <div className="actions gap">
         <Button variant="primary" type="submit">
           Completar y pasar a {stages[sale.stage + 1]}
@@ -363,7 +336,7 @@ export function SaleDetailPanel({ id }: { id: string }) {
         </div>
       </PanelSection>
       <QuoteSection sale={sale} />
-      <FinanceSection sale={sale} />
+      <SaleFinanceSection sale={sale} />
       {!closed && (
         <PanelSection title="Planificación">
           <PlanForm sale={sale} />

@@ -2,7 +2,7 @@ import { AGREEMENT_ACTIVE, APPROVED, PAYMENT_MODE, SALE_STAGE } from '../data/co
 import type { Agreement, CreditReview, Customer, Database, Finance, Sale } from '../types'
 import { iso, stamp } from '../utils/dates'
 import { round, sum } from '../utils/format'
-import { addLog, saleBalance, saleCustomer } from './sales'
+import { addLog, netPaid, saleBalance, saleCustomer } from './sales'
 
 const CREDIT_MODES: string[] = [PAYMENT_MODE.credit, PAYMENT_MODE.agreement]
 
@@ -95,6 +95,41 @@ export function applyFinance(sale: Sale, finance: Finance, customer?: Customer) 
     at: stamp(),
   }
   addLog(sale, `Condiciones financieras actualizadas · ${finance.status} · ${finance.mode}`)
+}
+
+/**
+ * Validación común antes de cobrar, facturar o despachar: motivo del bloqueo, o vacío si puede continuar.
+ * `dispatch` añade el control de cobro previo al despacho.
+ */
+export function financeGateError(db: Database, sale: Sale, dispatch = false): string {
+  const { mode, status, supply, accepted, validUntil, agreement, payer, due, advance = 0 } = sale.finance
+  const customer = saleCustomer(db, sale)
+  if (!customer) return 'Vincula una ficha de cliente completa.'
+  if (!(sale.amount > 0)) return 'Registra un valor de venta válido.'
+  if (!supply || !accepted || status !== APPROVED)
+    return 'Faltan la aceptación del cliente, la validación de Compras o la aprobación financiera.'
+  if (validUntil && isExpired(validUntil) && sale.stage < SALE_STAGE.supplierOrders)
+    return 'La cotización está vencida.'
+
+  switch (mode) {
+    case PAYMENT_MODE.credit: {
+      // Desde la etapa 4 el saldo de la venta ya forma parte de la exposición.
+      const exceeded =
+        sale.stage >= SALE_STAGE.order
+          ? creditExposure(db, customer) > (customer.credit?.limit ?? 0)
+          : saleBalance(sale) > creditAvailable(db, customer)
+      return !isCreditValid(customer) || exceeded ? 'El crédito no está vigente o supera el cupo.' : ''
+    }
+    case PAYMENT_MODE.agreement:
+      return isAgreementValid(db.agreements.find((a) => a.id === agreement)) && payer
+        ? ''
+        : 'Vincula un convenio vigente y registra el responsable de pago.'
+    case PAYMENT_MODE.advance:
+      if (!due || !(advance > 0) || advance > sale.amount) return 'Define el anticipo y el vencimiento aprobados.'
+      return dispatch && netPaid(sale) < advance ? 'Confirma el anticipo autorizado antes del despacho.' : ''
+    default:
+      return dispatch && saleBalance(sale) > 0 ? 'Confirma el cobro total antes del despacho.' : ''
+  }
 }
 
 /**

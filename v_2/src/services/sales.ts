@@ -4,6 +4,7 @@ import { stamp } from '../utils/dates'
 import { round, sum } from '../utils/format'
 import { customerError } from './customers'
 
+export const INVOICE_REQUESTED = 'Solicitud de emisión'
 export const INVOICE_ATTACHED = 'Comprobante adjunto (demo)'
 export const LINK_PENDING = 'Pendiente de integración'
 export const LINK_REVOKED = 'Revocado'
@@ -54,8 +55,17 @@ export function setCustomer(sale: Sale, customer: Customer) {
   sale.customerSnapshot = structuredClone(customer)
 }
 
+/** Las solicitudes pendientes dejan de valer cuando cambian el importe o el saldo de la venta. */
+export function revokePendingLinks(sale: Sale) {
+  sale.links.forEach((link) => {
+    if (link.status === LINK_PENDING) link.status = LINK_REVOKED
+  })
+}
+
+export const hasInvoice = (sale: Sale) => sale.invoice?.status === INVOICE_ATTACHED
+
 /** El comprador de un comprobante ya registrado no puede cambiarse. */
-export const canChangeCustomer = (sale: Sale) => sale.invoice?.status !== INVOICE_ATTACHED
+export const canChangeCustomer = (sale: Sale) => !hasInvoice(sale)
 
 /** Ficha vinculada a la venta, solo si está completa. */
 export function saleCustomer(db: Database, sale: Sale): Customer | undefined {

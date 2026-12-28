@@ -3,7 +3,7 @@ import type { Customer, QuoteDraft, QuoteTotals, QuoteVersion, Sale, SaleLine } 
 import { iso, stamp } from '../utils/dates'
 import { money, round, sum } from '../utils/format'
 import { customerError } from './customers'
-import { addDoc, addLog, LINK_PENDING, LINK_REVOKED, netPaid, setCustomer } from './sales'
+import { addDoc, addLog, netPaid, revokePendingLinks, setCustomer } from './sales'
 
 export const QUOTE_ACCEPTED = 'Aceptada'
 export const quoteDecisions = [QUOTE_ACCEPTED, 'Solicitar cambios']
@@ -63,12 +63,6 @@ export const quoteFromSale = (sale: Sale, customer: Customer): QuoteDraft => ({
   shipping: String(sale.quoteTotals?.shipping ?? ''),
   rate: String(sale.quoteTotals?.rate ?? ''),
 })
-
-function revokePendingLinks(sale: Sale) {
-  sale.links.forEach((link) => {
-    if (link.status === LINK_PENDING) link.status = LINK_REVOKED
-  })
-}
 
 /** Añade una versión a la operación. Exige una nueva aceptación y conserva intactas las anteriores. */
 export function addQuoteVersion(sale: Sale, customer: Customer, draft: QuoteDraft) {

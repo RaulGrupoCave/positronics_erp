@@ -5,7 +5,7 @@ import { useErp } from '../context/ErpContext'
 import { channels, SALE_STAGE, team } from '../data/constants'
 import { isStale, margin } from '../services/catalog'
 import { reqStats } from '../services/requirements'
-import { confirmedSales } from '../services/sales'
+import { confirmedSales, hasInvoice, netInvoice } from '../services/sales'
 import { money, num, sum } from '../utils/format'
 
 const channelTones = [undefined, 'gray', 'light', undefined] as const
@@ -15,7 +15,7 @@ export function DashboardPage() {
   const { db, navigate, openOverlay } = useErp()
   const sales = confirmedSales(db.sales)
   const totalSales = sum(sales, (s) => s.amount)
-  const invoiced = sales.filter((s) => s.stage >= SALE_STAGE.saleInvoice)
+  const invoiced = sales.filter(hasInvoice)
   const spend = sum(db.campaigns, (c) => c.spend)
   const attributed = sum(db.campaigns, (c) => c.sales)
   const requirements = reqStats(db.requests)
@@ -38,8 +38,8 @@ export function DashboardPage() {
         />
         <Metric
           label="Ventas facturadas"
-          value={money(sum(invoiced, (s) => s.amount))}
-          detail="Según etapas registradas"
+          value={money(sum(invoiced, netInvoice))}
+          detail="Comprobantes adjuntos de prueba"
           icon="receipt"
         />
         <Metric

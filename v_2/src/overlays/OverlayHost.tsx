@@ -8,6 +8,9 @@ import { CustomerFormPanel } from './CustomerFormPanel'
 import { CustomerLinkPanel } from './CustomerLinkPanel'
 import { FinanceFormPanel } from './FinanceFormPanel'
 import { ImportModal } from './ImportModal'
+import { InvoiceFormPanel } from './InvoiceFormPanel'
+import { PaymentFormPanel } from './PaymentFormPanel'
+import { PaymentLinkPanel } from './PaymentLinkPanel'
 import { PostDetailPanel } from './PostDetailPanel'
 import { PostNewPanel } from './PostNewPanel'
 import { ProductPanel } from './ProductPanel'
@@ -54,6 +57,12 @@ function renderOverlay(overlay: Overlay) {
       return <AgreementFormPanel id={overlay.id} />
     case 'finance-form':
       return <FinanceFormPanel saleId={overlay.saleId} />
+    case 'payment-link':
+      return <PaymentLinkPanel saleId={overlay.saleId} />
+    case 'payment-form':
+      return <PaymentFormPanel saleId={overlay.saleId} />
+    case 'invoice-form':
+      return <InvoiceFormPanel saleId={overlay.saleId} />
     case 'post-new':
       return <PostNewPanel />
     case 'post-detail':

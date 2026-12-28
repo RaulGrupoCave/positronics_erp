@@ -21,7 +21,7 @@ Este documento permite que cualquier agente o persona continúe el desarrollo si
 | A1 | Datos y clientes | Terminada | Persona: aprobada el 2026-12-28 |
 | A2 | Cotizador con versiones | Terminada | Persona: aprobada el 2026-12-28. Raul: enlace a WhatsApp permitido el 2026-12-28; falta el número |
 | A3 | Crédito, convenios y condiciones financieras | Terminada | Persona: aprobada el 2026-12-28. Raul: aprobaciones simuladas, aprobadas el 2026-12-28 |
-| A4 | Cobros, enlaces, facturación y conciliación | Pendiente | **Raul: pagos simulados** |
+| A4 | Cobros, enlaces, facturación y conciliación | Terminada | Persona: aprobada el 2026-12-28. Raul: pagos simulados, aprobados el 2026-12-28 |
 | A5 | Reglas de avance entre etapas | Pendiente | Persona |
 | A6 | Ajustes, comisiones, alertas y textos | Pendiente | Raul: reembolsos simulados |
 | A7 | Comprobación de igualdad | Pendiente | Raul: publicación |
@@ -240,7 +240,7 @@ Aquí «hay factura» significa que existe `invoice`, incluso si solo es una sol
 
 ## A4. Cobros, enlaces, facturación y conciliación
 
-> **No empezar sin la aprobación de Raul.** `AGENTS.md` prohíbe crear por cuenta propia pagos simulados que parezcan reales.
+> Pagos simulados aprobados el 2026-12-28. `AGENTS.md` prohíbe que parezcan reales: conserva las marcas «(demo)» y los avisos.
 
 ### Validación común (`gateFinance` en la referencia)
 
@@ -256,31 +256,31 @@ Impide continuar si ocurre cualquiera de estas situaciones:
 
 ### Enlaces de pago
 
-- [ ] Solo se prepara una solicitud con estado «Pendiente de integración»; no se crea un enlace cobrable.
-- [ ] Debe superar la validación común.
-- [ ] «Total / saldo» debe ser el saldo exacto; «Anticipo», lo que falta del anticipo autorizado; también existe «Cuota».
-- [ ] La suma de enlaces pendientes y vigentes no supera el saldo.
-- [ ] Permitir revocar. Registrar un cobro revoca los enlaces pendientes.
+- [x] Solo se prepara una solicitud con estado «Pendiente de integración»; no se crea un enlace cobrable.
+- [x] Debe superar la validación común.
+- [x] «Total / saldo» debe ser el saldo exacto; «Anticipo», lo que falta del anticipo autorizado; también existe «Cuota».
+- [x] La suma de enlaces pendientes y vigentes no supera el saldo.
+- [x] Permitir revocar. Registrar un cobro revoca los enlaces pendientes.
 
 ### Cobros
 
-- [ ] Varios cobros por venta. Medios: Transferencia, Kushki, Otro autorizado.
-- [ ] Referencia obligatoria y única entre **todas** las ventas. Importe mayor que cero y no superior al saldo.
-- [ ] Guardar con estado «Conciliado (demo)» y sumar a `paid`.
-- [ ] Quitar el campo «Cobro total acumulado» de la etapa de liquidación.
+- [x] Varios cobros por venta. Medios: Transferencia, Kushki, Otro autorizado.
+- [x] Referencia obligatoria y única entre **todas** las ventas. Importe mayor que cero y no superior al saldo.
+- [x] Guardar con estado «Conciliado (demo)» y sumar a `paid`.
+- [x] Quitar el campo «Cobro total acumulado» de la etapa de liquidación.
 
 ### Facturación
 
-- [ ] «Solicitud de emisión» o «Comprobante adjunto (demo)». El segundo exige archivo XML o PDF y referencia.
-- [ ] Solo desde la etapa 8 (`stage >= 7`) y con la validación común superada.
-- [ ] Un solo comprobante por venta. Una solicitud sí puede completarse después.
-- [ ] El dashboard suma como facturado solo lo que tenga comprobante adjunto.
+- [x] «Solicitud de emisión» o «Comprobante adjunto (demo)». El segundo exige archivo XML o PDF y referencia.
+- [x] Solo desde la etapa 8 (`stage >= 7`) y con la validación común superada.
+- [x] Un solo comprobante por venta. Una solicitud sí puede completarse después.
+- [x] El dashboard suma como facturado solo lo que tenga comprobante adjunto.
 
 ### Pantallas
 
-- [ ] Enlaces de pago, Conciliación de pagos, Facturación electrónica y Cuentas por cobrar.
-- [ ] Panel «Pagos, crédito y facturación» dentro del expediente.
-- [ ] Cuentas por pagar, Tesorería y Rentabilidad se quedan como están: en la referencia son iguales.
+- [x] Enlaces de pago, Conciliación de pagos, Facturación electrónica y Cuentas por cobrar.
+- [x] Panel «Pagos, crédito y facturación» dentro del expediente.
+- [x] Cuentas por pagar, Tesorería y Rentabilidad se quedan como están: en la referencia son iguales.
 
 **Se considera terminada cuando:** no se puede cobrar de más ni repetir una referencia, y un enlace preparado no cuenta como cobro.
 
@@ -409,3 +409,4 @@ La fuente de los requisitos es «POSI ERP - Documento maestro de arquitectura y 
 | 2026-12-28 | A1 | Datos nuevos y conversión de los guardados, fichas de clientes, dos pantallas, vinculación con ventas y cotizador, canal `PosiEmpresa` | `pnpm build` y `pnpm lint`; en pantalla: datos de ambas versiones sin pérdidas, validaciones, duplicados, copias de ventas intactas, tema claro, oscuro y móvil | Nada; aprobada por la persona |
 | 2026-12-28 | A2 | Descuento, envío e impuesto; versiones; vista y respuesta del cliente; documentos con copia de sus datos; borrador de correo y «Copiar mensaje» | `pnpm build` y `pnpm lint`; en pantalla: validaciones, misma operación al revisar, v1 impresa igual tras cambiar precios y ficha, bloqueos por cobro, etapa, vencimiento y factura; tema claro, oscuro y móvil | Aprobada por la persona. Enlace de WhatsApp: permitido, falta el número. «Copiar mensaje» confirmado por la persona |
 | 2026-12-28 | A3 | Créditos y cupos, convenios, condiciones de la venta y aprobaciones financieras. Se adelantó de A5 una sola regla: al salir de Cotización con crédito aprobado se vuelve a comprobar el cupo | `pnpm build` y `pnpm lint`; en pantalla: validaciones de crédito, convenio y anticipo, dos ventas que superan el cupo, reedición sin contar el saldo dos veces, vencimiento propuesto; tema claro, oscuro y móvil | Nada; aprobada por la persona |
+| 2026-12-28 | A4 | Validación común, solicitudes de enlace, cobros simulados, facturación de prueba, pantallas «Enlaces de pago» y «Conciliación de pagos», y panel del expediente. Se adelantó de A5: para salir de Liquidación el saldo debe ser cero, y el comprobante registrado sustituye al adjunto de la etapa 8 | `pnpm build` y `pnpm lint`; reglas comprobadas una a una; en pantalla: venta de contado de la etapa 8 al cierre, referencia repetida, cobro de más, revocación, archivo grande o no válido y doble clic; tema claro, oscuro y móvil | Nada; aprobada por la persona |

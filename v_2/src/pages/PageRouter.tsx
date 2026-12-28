@@ -3,6 +3,7 @@ import { useErp } from '../context/ErpContext'
 import type { ViewId } from '../types'
 import { AgreementsPage } from './AgreementsPage'
 import { ApprovalsPage } from './ApprovalsPage'
+import { BillingPage } from './BillingPage'
 import { CalendarPage } from './CalendarPage'
 import { CampaignsPage } from './CampaignsPage'
 import { CatalogUpdatesPage } from './CatalogUpdatesPage'
@@ -17,6 +18,7 @@ import { FinancePage } from './FinancePage'
 import { FinancialApprovalsPage } from './FinancialApprovalsPage'
 import { InboxPage } from './InboxPage'
 import { IntegrationsPage } from './IntegrationsPage'
+import { PaymentLinksPage } from './PaymentLinksPage'
 import { ProductsPage } from './ProductsPage'
 import { QuotePage } from './QuotePage'
 import { RequirementsPage } from './RequirementsPage'
@@ -46,6 +48,7 @@ const pages: Record<ViewId, () => ReactNode> = {
       to={13}
     />
   ),
+  links: () => <PaymentLinksPage />,
   agreements: () => <AgreementsPage />,
   after: () => (
     <SalesStagePage
@@ -85,12 +88,13 @@ const pages: Record<ViewId, () => ReactNode> = {
       to={10}
     />
   ),
-  finance: () => <FinancePage mode="finance" />,
+  finance: () => <BillingPage mode="finance" />,
   credits: () => <CreditsPage />,
   financialApprovals: () => <FinancialApprovalsPage />,
-  receivables: () => <FinancePage mode="receivables" />,
+  receivables: () => <BillingPage mode="receivables" />,
   payables: () => <FinancePage mode="payables" />,
   treasury: () => <FinancePage mode="treasury" />,
+  conciliation: () => <BillingPage mode="conciliation" />,
   profit: () => <FinancePage mode="profit" />,
   technology: () => <RequirementsPage area="Tecnología" />,
   ecommerce: () => <EcommercePage />,

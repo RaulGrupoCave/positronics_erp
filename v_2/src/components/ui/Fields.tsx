@@ -50,13 +50,14 @@ interface FileFieldProps {
   label: string
   name: string
   accept?: string
+  multiple?: boolean
 }
 
-export function FileField({ label, name, accept }: FileFieldProps) {
+export function FileField({ label, name, accept, multiple = true }: FileFieldProps) {
   return (
     <label className="field wide">
       <span>{label}</span>
-      <input type="file" name={name} accept={accept} multiple />
+      <input type="file" name={name} accept={accept} multiple={multiple} />
     </label>
   )
 }
