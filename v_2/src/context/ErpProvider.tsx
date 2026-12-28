@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { PrintDocument } from '../components/shared/PrintDocument'
 import { groupOf, PERSONAL_GROUP } from '../data/navigation'
+import { emptyQuote } from '../services/quotes'
 import {
   createDatabase,
   DB_KEY,
@@ -44,11 +45,9 @@ export function ErpProvider({ children }: { children: ReactNode }) {
     Tecnología: 'kanban',
   })
   const [quote, setQuoteState] = useState<QuoteDraft>({
-    taxId: '',
-    customerId: '',
+    ...emptyQuote(),
     owner: 'Carla',
     channel: 'Corporativo',
-    lines: [],
   })
 
   useEffect(() => {

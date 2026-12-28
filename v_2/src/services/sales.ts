@@ -1,13 +1,31 @@
 import { SALE_STAGE } from '../data/constants'
-import type { Customer, Database, Finance, LogEntry, Sale, SaleDoc } from '../types'
+import type { Customer, Database, DocSnapshot, Finance, LogEntry, Sale, SaleDoc } from '../types'
 import { stamp } from '../utils/dates'
+import { round, sum } from '../utils/format'
 import { customerError } from './customers'
 
 export const INVOICE_ATTACHED = 'Comprobante adjunto (demo)'
+export const LINK_PENDING = 'Pendiente de integración'
+export const LINK_REVOKED = 'Revocado'
+const REFUND = 'Reembolso'
+const ADJUSTMENT_CONFIRMED = 'Confirmado (demo)'
 
 export const confirmedSales = (sales: Sale[]) => sales.filter((s) => s.stage >= SALE_STAGE.order && !s.cancelled)
 
 export const isClosed = (s: Sale) => s.stage >= SALE_STAGE.closed
+
+/** Cobro neto: lo pagado menos los reembolsos confirmados. */
+export const netPaid = (s: Sale) =>
+  round(
+    Math.max(
+      0,
+      s.paid -
+        sum(
+          s.adjustments.filter((a) => a.type === REFUND && a.status === ADJUSTMENT_CONFIRMED),
+          (a) => a.amount,
+        ),
+    ),
+  )
 
 export const emptyFinance = (): Finance => ({
   mode: 'Contado',
@@ -44,9 +62,33 @@ export function addLog(target: { log: LogEntry[] }, msg: string) {
   target.log = [...(target.log ?? []), { at: stamp(), msg }]
 }
 
-/** Los documentos automáticos no se duplican dentro del expediente. */
+const snapshotOf = (sale: Sale): DocSnapshot =>
+  structuredClone({
+    customerSnapshot: sale.customerSnapshot,
+    lines: sale.lines,
+    client: sale.client,
+    amount: sale.amount,
+    quoteTotals: sale.quoteTotals,
+  })
+
+/** Datos con los que se imprime un documento: los de su versión, los de su copia o, si es antiguo, los actuales. */
+export function documentData(sale: Sale, doc: SaleDoc): DocSnapshot {
+  const version = doc.version ? sale.versions.find((v) => v.number === doc.version) : undefined
+  if (version)
+    return {
+      customerSnapshot: version.customer,
+      lines: version.lines,
+      client: version.customer.name,
+      amount: version.totals.amount,
+      quoteTotals: version.totals,
+    }
+  return doc.snapshot ?? sale
+}
+
+/** Los documentos automáticos no se duplican y guardan una copia de los datos con los que se generan. */
 export function addDoc(sale: Sale, name: string, type = 'Automático', extra: Partial<SaleDoc> = {}) {
   sale.docs = sale.docs ?? []
-  if (type === 'Automático' && sale.docs.some((d) => d.name === name)) return
-  sale.docs.push({ name, type, ...extra })
+  const automatic = type === 'Automático'
+  if (automatic && sale.docs.some((d) => d.name === name)) return
+  sale.docs.push({ name, type, ...(automatic && { snapshot: snapshotOf(sale) }), ...extra })
 }

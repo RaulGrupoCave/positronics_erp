@@ -48,6 +48,7 @@ export const SALE_STAGE = {
   visits: 1,
   quote: 2,
   order: 3,
+  purchaseCheck: 4,
   supplierOrders: 5,
   purchaseInvoice: 6,
   saleInvoice: 7,

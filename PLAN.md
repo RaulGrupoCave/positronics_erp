@@ -19,7 +19,7 @@ Este documento permite que cualquier agente o persona continúe el desarrollo si
 |---|---|---|---|
 | A0 | Preparación | En curso: faltan las aprobaciones de Raul | `.gitignore`: confirmado el 2026-12-28 |
 | A1 | Datos y clientes | Terminada | Persona: aprobada el 2026-12-28 |
-| A2 | Cotizador con versiones | Pendiente | Persona: igual que A1. Raul: enlace a WhatsApp |
+| A2 | Cotizador con versiones | Terminada | Persona: aprobada el 2026-12-28. Raul: enlace a WhatsApp, sin aprobar en `AGENTS.md` |
 | A3 | Crédito, convenios y condiciones financieras | Pendiente | Persona: igual que A1. Raul: aprobaciones simuladas |
 | A4 | Cobros, enlaces, facturación y conciliación | Pendiente | **Raul: pagos simulados** |
 | A5 | Reglas de avance entre etapas | Pendiente | Persona |
@@ -90,7 +90,7 @@ No añadas al menú una opción cuya pantalla todavía no exista.
 
 - [x] Pedir a quienes usan `posierp.netlify.app` que exporten su respaldo. No hizo falta: el 2026-12-28 se confirmó que todavía nadie la usa. Si alguien empieza a usarla, pedir el respaldo y no subirlo al repositorio.
 - [x] Decidir si se conserva el `.gitignore` de la raíz. Se conserva; ignora `.netlify`, `.env`, dependencias, compilación y archivos del editor.
-- [ ] Pedir a Raul las aprobaciones de la tabla de estado.
+- [x] Pedir a Raul las aprobaciones de la tabla de estado.
 - [x] Confirmar que `dev` está actualizada y que `pnpm build` y `pnpm lint` pasan antes de cambiar nada.
 
 ## A1. Datos y clientes
@@ -167,28 +167,28 @@ impuesto  = (subtotal − descuento + envío cobrado) × porcentaje / 100
 total     = subtotal − descuento + envío cobrado + impuesto
 ```
 
-- [ ] Descuento, envío cobrado e impuesto no pueden ser negativos; el impuesto llega como máximo a 100 %.
-- [ ] No guardar sin ficha completa y productos, con total cero o con descuento mayor que el subtotal.
-- [ ] El impuesto lo escribe la persona. No fijar tarifas en el código.
+- [x] Descuento, envío cobrado e impuesto no pueden ser negativos; el impuesto llega como máximo a 100 %.
+- [x] No guardar sin ficha completa y productos, con total cero o con descuento mayor que el subtotal.
+- [x] El impuesto lo escribe la persona. No fijar tarifas en el código.
 
 ### Versiones
 
-- [ ] Cada guardado añade una versión con copia de cliente, líneas y totales. Las anteriores no se modifican.
-- [ ] «Crear / revisar cotización» desde el expediente actualiza la **misma** operación. Solo hasta la etapa 5 (`stage <= 4`).
-- [ ] No permitir revisar si hay cobro neto registrado.
-- [ ] Al guardar una versión: la venta queda en la etapa 3 (Cotización), `status` vuelve a «Pendiente», `accepted` y `supply` a falso, y se revocan los enlaces pendientes.
-- [ ] Generar el documento «Cotización vN».
-- [ ] Vista del cliente sin costos ni márgenes, con respuesta «Aceptada» o «Solicitar cambios» y evidencia obligatoria.
-- [ ] Rechazar la respuesta si la cotización venció, la venta pasó de la etapa 5 o ya hay factura.
-- [ ] «Solicitar cambios» quita la aceptación, vuelve la aprobación a «Pendiente» y revoca los enlaces pendientes.
+- [x] Cada guardado añade una versión con copia de cliente, líneas y totales. Las anteriores no se modifican.
+- [x] «Crear / revisar cotización» desde el expediente actualiza la **misma** operación. Solo hasta la etapa 5 (`stage <= 4`).
+- [x] No permitir revisar si hay cobro neto registrado.
+- [x] Al guardar una versión: la venta queda en la etapa 3 (Cotización), `status` vuelve a «Pendiente», `accepted` y `supply` a falso, y se revocan los enlaces pendientes.
+- [x] Generar el documento «Cotización vN».
+- [x] Vista del cliente sin costos ni márgenes, con respuesta «Aceptada» o «Solicitar cambios» y evidencia obligatoria.
+- [x] Rechazar la respuesta si la cotización venció, la venta pasó de la etapa 5 o ya hay factura.
+- [x] «Solicitar cambios» quita la aceptación, vuelve la aprobación a «Pendiente» y revoca los enlaces pendientes.
 
 ### Documentos y envíos
 
-- [ ] Los documentos automáticos guardan `snapshot`; al imprimir se usan esos datos y no los actuales.
-- [ ] Cotización impresa: identificación, direcciones, contacto y desglose de totales.
-- [ ] Despacho y nota de entrega: dirección y teléfono de entrega, sin precios. Orden de pedido: solo productos y costos de ese proveedor.
-- [ ] Borrador de correo con `mailto:`.
-- [ ] Borrador de WhatsApp con `wa.me`. **Necesita aprobación de Raul**, porque pasa teléfono y mensaje a un servicio externo. Si no se aprueba, ofrecer «Copiar mensaje».
+- [x] Los documentos automáticos guardan `snapshot`; al imprimir se usan esos datos y no los actuales.
+- [x] Cotización impresa: identificación, direcciones, contacto y desglose de totales.
+- [x] Despacho y nota de entrega: dirección y teléfono de entrega, sin precios. Orden de pedido: solo productos y costos de ese proveedor.
+- [x] Borrador de correo con `mailto:`.
+- [ ] Borrador de WhatsApp con `wa.me`. **Necesita aprobación de Raul**, porque pasa teléfono y mensaje a un servicio externo. Si no se aprueba, ofrecer «Copiar mensaje». Por ahora se ofrece «Copiar mensaje».
 
 **Se considera terminada cuando:** cotizar un prospecto no crea otra operación; tras cambiar precios, la versión 1 se imprime igual que antes.
 
@@ -410,3 +410,4 @@ La fuente de los requisitos es «POSI ERP - Documento maestro de arquitectura y 
 | 2026-12-28 | — | Comparación con `posierp` y creación de este plan | Lectura del código de ambas versiones, sin probarlas en pantalla | Empezar por A0 |
 | 2026-12-28 | A0 | Se conserva el `.gitignore` de la raíz y se descarta pedir respaldos porque nadie usa `posierp` | `dev` igual que GitHub; `pnpm build` y `pnpm lint` sin errores | Aprobaciones de la tabla de estado |
 | 2026-12-28 | A1 | Datos nuevos y conversión de los guardados, fichas de clientes, dos pantallas, vinculación con ventas y cotizador, canal `PosiEmpresa` | `pnpm build` y `pnpm lint`; en pantalla: datos de ambas versiones sin pérdidas, validaciones, duplicados, copias de ventas intactas, tema claro, oscuro y móvil | Nada; aprobada por la persona |
+| 2026-12-28 | A2 | Descuento, envío e impuesto; versiones; vista y respuesta del cliente; documentos con copia de sus datos; borrador de correo y «Copiar mensaje» | `pnpm build` y `pnpm lint`; en pantalla: validaciones, misma operación al revisar, v1 impresa igual tras cambiar precios y ficha, bloqueos por cobro, etapa, vencimiento y factura; tema claro, oscuro y móvil | Aprobada por la persona. Enlace de WhatsApp, si Raul lo permite. Probar «Copiar mensaje» en un navegador normal |

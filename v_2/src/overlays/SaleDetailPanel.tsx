@@ -17,9 +17,10 @@ import {
 } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { SALE_STAGE, stageRoles, stages } from '../data/constants'
+import { quoteFromSale, quoteMailto, quoteMessage, reviseError } from '../services/quotes'
 import { addDoc, addLog, isClosed, saleCustomer } from '../services/sales'
 import type { Sale, SaleDoc } from '../types'
-import { dateLabel, iso, stamp } from '../utils/dates'
+import { dateLabel, dateTimeLabel, iso, stamp } from '../utils/dates'
 import { readAttachments, tooLarge } from '../utils/files'
 import { money, unique } from '../utils/format'
 import { formFiles, formValues } from '../utils/forms'
@@ -115,6 +116,79 @@ function DocumentAction({ sale, doc }: { sale: Sale; doc: SaleDoc }) {
       </Button>
     )
   return <Flag>{doc.type || 'Registro'}</Flag>
+}
+
+function QuoteSection({ sale }: { sale: Sale }) {
+  const { db, setQuote, navigate, openOverlay, notify } = useErp()
+  const version = sale.versions.at(-1)
+  const canRevise = sale.stage <= SALE_STAGE.purchaseCheck
+
+  const revise = () => {
+    const customer = saleCustomer(db, sale)
+    if (!customer) {
+      openOverlay({ type: 'customer-link', saleId: sale.id })
+      return
+    }
+    const problem = reviseError(sale)
+    if (problem) {
+      notify(problem)
+      return
+    }
+    setQuote(quoteFromSale(sale, customer))
+    navigate('quote')
+  }
+
+  const copyMessage = async () => {
+    if (!version) return
+    try {
+      await navigator.clipboard.writeText(quoteMessage(sale, version))
+      notify('Mensaje copiado. Pégalo donde quieras enviarlo.')
+    } catch {
+      notify('No se pudo copiar el mensaje.')
+    }
+  }
+
+  if (!version && !canRevise) return null
+  return (
+    <PanelSection title="Cotización">
+      {version ? (
+        <DataTable
+          heads={['Versión', 'Guardada', 'Total', 'Respuesta del cliente']}
+          rows={sale.versions.toReversed().map((v) => ({
+            key: v.number,
+            cells: [
+              `v${v.number}`,
+              dateTimeLabel(v.at),
+              money(v.totals.amount),
+              v.decision ? `${v.decision.status} · ${v.decision.evidence}` : 'Sin respuesta',
+            ],
+          }))}
+        />
+      ) : (
+        <p className="secondary">Aún no hay una cotización guardada con versiones.</p>
+      )}
+      <div className="actions gap">
+        {canRevise && (
+          <Button variant="small" icon="calculator" onClick={revise}>
+            Crear / revisar cotización
+          </Button>
+        )}
+        {version && (
+          <>
+            <Button variant="small" onClick={() => openOverlay({ type: 'quote-preview', id: sale.id })}>
+              Vista cliente
+            </Button>
+            <a className="btn small" href={quoteMailto(sale, version)}>
+              Correo · borrador
+            </a>
+            <Button variant="small" onClick={copyMessage}>
+              Copiar mensaje
+            </Button>
+          </>
+        )}
+      </div>
+    </PanelSection>
+  )
 }
 
 function AdvanceForm({ sale }: { sale: Sale }) {
@@ -259,6 +333,7 @@ export function SaleDetailPanel({ id }: { id: string }) {
           )}
         </div>
       </PanelSection>
+      <QuoteSection sale={sale} />
       {!closed && (
         <PanelSection title="Planificación">
           <PlanForm sale={sale} />

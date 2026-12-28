@@ -9,6 +9,7 @@ import { PostDetailPanel } from './PostDetailPanel'
 import { PostNewPanel } from './PostNewPanel'
 import { ProductPanel } from './ProductPanel'
 import { ProviderPackagePanel } from './ProviderPackagePanel'
+import { QuotePreviewPanel } from './QuotePreviewPanel'
 import { ReqDetailPanel } from './ReqDetailPanel'
 import { ReqNewPanel } from './ReqNewPanel'
 import { SaleDetailPanel } from './SaleDetailPanel'
@@ -42,6 +43,8 @@ function renderOverlay(overlay: Overlay) {
       return <SaleNewPanel customerId={overlay.customerId} draft={overlay.draft} />
     case 'sale-detail':
       return <SaleDetailPanel id={overlay.id} />
+    case 'quote-preview':
+      return <QuotePreviewPanel id={overlay.id} />
     case 'post-new':
       return <PostNewPanel />
     case 'post-detail':

@@ -3,6 +3,7 @@ import { SaleTable } from '../components/shared/SaleTable'
 import { Button, Panel, PanelSection } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { customerError, taxIdLabel } from '../services/customers'
+import { emptyQuote } from '../services/quotes'
 
 export function CustomerDetailPanel({ id }: { id: string }) {
   const { db, setQuote, navigate, openOverlay } = useErp()
@@ -11,7 +12,7 @@ export function CustomerDetailPanel({ id }: { id: string }) {
   const error = customerError(customer)
 
   const startQuote = () => {
-    setQuote({ customerId: id, taxId: customer.taxId, owner: customer.owner, lines: [] })
+    setQuote({ ...emptyQuote(), customerId: id, taxId: customer.taxId, owner: customer.owner })
     navigate('quote')
   }
 

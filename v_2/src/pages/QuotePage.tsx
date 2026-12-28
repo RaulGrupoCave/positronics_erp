@@ -1,34 +1,55 @@
-import { useState } from 'react'
-import { CustomerCard } from '../components/shared/CustomerCard'
-import { CustomerSelect } from '../components/shared/CustomerSelect'
-import { Button, Card, DataTable, Field, KeyValue, PageTitle, SelectField } from '../components/ui'
-import { useErp } from '../context/ErpContext'
-import { channels, SALE_STAGE, salesReps } from '../data/constants'
-import { cleanTaxId, completeCustomers, prefillFrom } from '../services/customers'
-import { addLog, newSaleRecords, setCustomer } from '../services/sales'
-import type { Sale, SaleLine } from '../types'
-import { iso } from '../utils/dates'
-import { money, sum, uid } from '../utils/format'
+import { useState } from "react";
+import { CustomerCard } from "../components/shared/CustomerCard";
+import { CustomerSelect } from "../components/shared/CustomerSelect";
+import {
+  Button,
+  Card,
+  DataTable,
+  Field,
+  KeyValue,
+  PageTitle,
+  SelectField,
+} from "../components/ui";
+import { useErp } from "../context/ErpContext";
+import { channels, SALE_STAGE, salesReps } from "../data/constants";
+import {
+  cleanTaxId,
+  completeCustomers,
+  prefillFrom,
+} from "../services/customers";
+import {
+  addQuoteVersion,
+  emptyQuote,
+  linesCost,
+  quoteError,
+  quoteTotals,
+  reviseError,
+} from "../services/quotes";
+import { newSaleRecords } from "../services/sales";
+import type { Sale, SaleLine } from "../types";
+import { iso } from "../utils/dates";
+import { money, sum, uid } from "../utils/format";
 
 interface CellInputProps {
-  label: string
-  value: number
-  min: number
-  step?: string
-  onCommit: (value: number) => void
+  label: string;
+  value: number;
+  min: number;
+  step?: string;
+  onCommit: (value: number) => void;
 }
 
 /** Número editable que se aplica al salir del campo o pulsar Enter; un valor inválido se revierte. */
 function CellInput({ label, value, min, step, onCommit }: CellInputProps) {
-  const [text, setText] = useState(String(value))
+  const [text, setText] = useState(String(value));
   const commit = () => {
-    const next = Number(text)
-    if (text.trim() === '' || !Number.isFinite(next) || next < min) setText(String(value))
+    const next = Number(text);
+    if (text.trim() === "" || !Number.isFinite(next) || next < min)
+      setText(String(value));
     else {
-      onCommit(next)
-      setText(String(next))
+      onCommit(next);
+      setText(String(next));
     }
-  }
+  };
   return (
     <input
       type="number"
@@ -40,87 +61,111 @@ function CellInput({ label, value, min, step, onCommit }: CellInputProps) {
       onChange={(e) => setText(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') commit()
+        if (e.key === "Enter") commit();
       }}
     />
-  )
+  );
 }
 
 export function QuotePage() {
-  const { db, save, quote, setQuote, notify, navigate, openOverlay } = useErp()
-  const { taxId, customerId, owner, channel, lines } = quote
-  const [productId, setProductId] = useState(db.products[0]?.id ?? '')
-  const [qty, setQty] = useState('1')
+  const { db, save, quote, setQuote, notify, navigate, openOverlay } = useErp();
+  const { taxId, customerId, owner, channel, lines } = quote;
+  const revised = db.sales.find((s) => s.id === quote.reviseId);
+  const [productId, setProductId] = useState(db.products[0]?.id ?? "");
+  const [qty, setQty] = useState("1");
 
-  const customers = completeCustomers(db)
-  const customer = customers.find((c) => c.id === customerId)
+  const customers = completeCustomers(db);
+  const customer = customers.find((c) => c.id === customerId);
   const incomplete =
-    !customer && taxId ? db.customers.find((c) => cleanTaxId(c.taxId) === cleanTaxId(taxId)) : undefined
+    !customer && taxId
+      ? db.customers.find((c) => cleanTaxId(c.taxId) === cleanTaxId(taxId))
+      : undefined;
 
   const changeTaxId = (value: string) => {
-    const found = customers.find((c) => cleanTaxId(c.taxId) === cleanTaxId(value))
-    setQuote({ taxId: value, customerId: found?.id ?? '' })
-  }
+    const found = customers.find(
+      (c) => cleanTaxId(c.taxId) === cleanTaxId(value),
+    );
+    setQuote({ taxId: value, customerId: found?.id ?? "" });
+  };
 
   const registerCustomer = () =>
     openOverlay({
-      type: 'customer-form',
+      type: "customer-form",
       id: incomplete?.id,
       prefill: customer ? undefined : prefillFrom(db, taxId),
-      back: { to: 'quote' },
-    })
+      back: { to: "quote" },
+    });
 
-  const amount = sum(lines, (l) => l.qty * l.price)
-  const cost = sum(lines, (l) => l.qty * (l.cost + l.shipping))
+  const totals = quoteTotals(quote);
+  const cost = linesCost(lines);
 
   const updateLine = (index: number, patch: Partial<SaleLine>) =>
-    setQuote({ lines: lines.map((l, i) => (i === index ? { ...l, ...patch } : l)) })
+    setQuote({
+      lines: lines.map((l, i) => (i === index ? { ...l, ...patch } : l)),
+    });
 
   const addLine = () => {
-    const product = db.products.find((p) => p.id === productId)
-    const units = Number(qty || 1)
+    const product = db.products.find((p) => p.id === productId);
+    const units = Number(qty || 1);
     if (!product || !Number.isInteger(units) || units < 1) {
-      notify('Selecciona un producto y cantidad válida.')
-      return
+      notify("Selecciona un producto y cantidad válida.");
+      return;
     }
-    const { sku, name, supplier, cost, shipping, price } = product
-    setQuote({ lines: [...lines, { sku, name, supplier, cost, shipping, price, qty: units }] })
-    setProductId(db.products[0].id)
-    setQty('1')
-  }
+    const { sku, name, supplier, cost, shipping, price } = product;
+    setQuote({
+      lines: [
+        ...lines,
+        { sku, name, supplier, cost, shipping, price, qty: units },
+      ],
+    });
+    setProductId(db.products[0].id);
+    setQty("1");
+  };
 
   const saveQuote = () => {
-    if (!customer || !lines.length) {
-      notify('Selecciona un cliente con ficha completa y agrega al menos un producto.')
-      return
+    const problem =
+      quoteError(customer, lines, totals) ||
+      (revised ? reviseError(revised) : "");
+    if (!customer || problem) {
+      notify(problem);
+      return;
     }
-    const sale: Sale = {
-      id: uid('COT'),
+    const sale: Sale = revised ?? {
+      id: uid("COT"),
       client: customer.name,
       channel,
       owner,
       stage: SALE_STAGE.quote,
-      amount,
-      cost,
-      lines,
+      amount: 0,
+      cost: 0,
+      lines: [],
       paid: 0,
-      docs: [{ name: 'Cotización', type: 'Automático' }],
+      docs: [],
       created: iso(),
       log: [],
       ...newSaleRecords(),
-    }
-    setCustomer(sale, customer)
-    addLog(sale, 'Cotización creada desde catálogo maestro.')
-    save((draft) => draft.sales.unshift(sale), 'Cotización guardada.')
-    setQuote({ lines: [], taxId: '', customerId: '' })
-    navigate('crm')
-    openOverlay({ type: 'sale-detail', id: sale.id })
-  }
+    };
+    save((draft) => {
+      if (!revised) draft.sales.unshift(sale);
+      const target = draft.sales.find((s) => s.id === sale.id);
+      if (target) addQuoteVersion(target, customer, quote);
+    }, "Cotización guardada.");
+    setQuote(emptyQuote());
+    navigate("crm");
+    openOverlay({ type: "sale-detail", id: sale.id });
+  };
 
   return (
     <>
-      <PageTitle title="Cotizador" subtitle="Productos del catálogo maestro y costos vigentes">
-        <Button icon="x" onClick={() => setQuote({ lines: [], taxId: '', customerId: '' })}>
+      <PageTitle
+        title="Cotizador"
+        subtitle={
+          revised
+            ? `Nueva versión de ${revised.id} · ${revised.client}`
+            : "Productos del catálogo maestro y costos vigentes"
+        }
+      >
+        <Button icon="x" onClick={() => setQuote(emptyQuote())}>
           Nuevo cálculo
         </Button>
       </PageTitle>
@@ -137,15 +182,25 @@ export function QuotePage() {
               placeholder="Cédula, RUC o pasaporte"
               onChange={(e) => changeTaxId(e.target.value)}
             />
+            <div className="actions gap">
+              <Button
+                icon={incomplete ? "edit" : "plus"}
+                onClick={registerCustomer}
+              >
+                {incomplete ? "Completar ficha" : "Nuevo cliente"}
+              </Button>
+            </div>
             <CustomerSelect
-              value={customer?.id ?? ''}
+              value={customer?.id ?? ""}
               onChange={(e) =>
                 setQuote({
                   customerId: e.target.value,
-                  taxId: customers.find((c) => c.id === e.target.value)?.taxId ?? '',
+                  taxId:
+                    customers.find((c) => c.id === e.target.value)?.taxId ?? "",
                 })
               }
             />
+
             <SelectField
               label="Asesor"
               options={salesReps}
@@ -165,14 +220,10 @@ export function QuotePage() {
               : incomplete
                 ? `La ficha de ${incomplete.name} está incompleta. Complétala para cotizar.`
                 : taxId.trim()
-                  ? 'Identificación no registrada. Registra al cliente para cotizar.'
-                  : 'Escribe la identificación o elige un cliente registrado.'}
+                  ? "Identificación no registrada. Registra al cliente para cotizar."
+                  : "Escribe la identificación o elige un cliente registrado."}
           </p>
-          <div className="actions gap">
-            <Button icon={incomplete ? 'edit' : 'plus'} onClick={registerCustomer}>
-              {incomplete ? 'Completar ficha' : 'Nuevo cliente'}
-            </Button>
-          </div>
+
           <div className="gap">
             <CustomerCard customer={customer} />
           </div>
@@ -182,7 +233,10 @@ export function QuotePage() {
           <div className="formgrid gap">
             <label className="field wide">
               <span>Producto / proveedor</span>
-              <select value={productId} onChange={(e) => setProductId(e.target.value)}>
+              <select
+                value={productId}
+                onChange={(e) => setProductId(e.target.value)}
+              >
                 {db.products.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} | {p.supplier} | {money(p.price)}
@@ -209,7 +263,14 @@ export function QuotePage() {
 
       <Card title="Detalle de cotización" className="gap">
         <DataTable
-          heads={['Producto', 'Cant.', 'Precio unitario', 'Costo + envío', 'Total', '']}
+          heads={[
+            "Producto",
+            "Cant.",
+            "Precio unitario",
+            "Costo + envío",
+            "Total",
+            "",
+          ]}
           rows={lines.map((l, i) => ({
             key: `${i}-${l.sku}-${l.supplier}`,
             cells: [
@@ -234,22 +295,59 @@ export function QuotePage() {
               money(l.qty * l.price),
               <Button
                 variant="small"
-                onClick={() => setQuote({ lines: lines.filter((_, index) => index !== i) })}
+                onClick={() =>
+                  setQuote({ lines: lines.filter((_, index) => index !== i) })
+                }
               >
                 Quitar
               </Button>,
             ],
           }))}
         />
+        <div className="formgrid gap">
+          <Field
+            label="Descuento USD"
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="0"
+            value={quote.discount}
+            onChange={(e) => setQuote({ discount: e.target.value })}
+          />
+          <Field
+            label="Envío cobrado USD"
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="0"
+            value={quote.shipping}
+            onChange={(e) => setQuote({ shipping: e.target.value })}
+          />
+          <Field
+            label="Impuesto aplicable % (demo)"
+            type="number"
+            min="0"
+            max="100"
+            step="0.01"
+            placeholder="0"
+            value={quote.rate}
+            onChange={(e) => setQuote({ rate: e.target.value })}
+          />
+          <KeyValue label="Total de cotización" value={money(totals.amount)} />
+        </div>
         <div className="detail-grid gap">
-          <KeyValue label="Subtotal estimado" value={money(amount)} />
+          <KeyValue label="Subtotal estimado" value={money(totals.subtotal)} />
           <KeyValue label="Costo total estimado" value={money(cost)} />
-          <KeyValue label="Margen directo" value={money(amount - cost)} />
+          <KeyValue
+            label="Margen directo"
+            value={money(totals.subtotal - cost)}
+          />
           <KeyValue label="Productos" value={sum(lines, (l) => l.qty)} />
         </div>
         <p className="smallnote">
-          Los precios son referenciales antes de impuestos y cargos adicionales autorizados. El costo de envío
-          unitario se conserva en el cálculo del margen.
+          Escribe el impuesto, el descuento y el envío cobrado que correspondan.
+          El margen usa el costo interno de envío y no incluye esos valores. Son
+          datos de prueba, no un cálculo tributario validado.
         </p>
         <div className="actions gap">
           <Button variant="primary" icon="file" onClick={saveQuote}>
@@ -258,5 +356,5 @@ export function QuotePage() {
         </div>
       </Card>
     </>
-  )
+  );
 }

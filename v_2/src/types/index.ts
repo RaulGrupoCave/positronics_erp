@@ -383,6 +383,8 @@ export type ReqViewMode = 'kanban' | 'table'
 export type ReqArea = 'Marketing' | 'Tecnología'
 
 export interface QuoteDraft {
+  /** Operación que se está revisando; vacío si la cotización es nueva. */
+  reviseId: string
   /** Identificación escrita en el buscador. */
   taxId: string
   /** Ficha seleccionada; vacío si todavía no hay ninguna. */
@@ -390,6 +392,10 @@ export interface QuoteDraft {
   owner: string
   channel: string
   lines: SaleLine[]
+  /** Importes y porcentaje tal como se escriben en el formulario; vacío equivale a cero. */
+  discount: string
+  shipping: string
+  rate: string
 }
 
 /** A dónde se vuelve después de guardar una ficha de cliente. */
@@ -414,6 +420,7 @@ export type Overlay =
   | { type: 'customer-link'; saleId: string }
   | { type: 'sale-new'; customerId?: string; draft?: Record<string, string> }
   | { type: 'sale-detail'; id: string }
+  | { type: 'quote-preview'; id: string }
   | { type: 'post-new' }
   | { type: 'post-detail'; id: string }
   | { type: 'campaign'; index?: number }
