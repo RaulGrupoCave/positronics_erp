@@ -1,6 +1,9 @@
 import { useErp } from '../context/ErpContext'
 import type { Overlay } from '../types'
 import { CampaignPanel } from './CampaignPanel'
+import { CustomerDetailPanel } from './CustomerDetailPanel'
+import { CustomerFormPanel } from './CustomerFormPanel'
+import { CustomerLinkPanel } from './CustomerLinkPanel'
 import { ImportModal } from './ImportModal'
 import { PostDetailPanel } from './PostDetailPanel'
 import { PostNewPanel } from './PostNewPanel'
@@ -29,8 +32,14 @@ function renderOverlay(overlay: Overlay) {
       return <SupplierRequestPanel supplier={overlay.supplier} />
     case 'provider-package':
       return <ProviderPackagePanel id={overlay.id} />
+    case 'customer-form':
+      return <CustomerFormPanel id={overlay.id} prefill={overlay.prefill} back={overlay.back} />
+    case 'customer-detail':
+      return <CustomerDetailPanel id={overlay.id} />
+    case 'customer-link':
+      return <CustomerLinkPanel saleId={overlay.saleId} />
     case 'sale-new':
-      return <SaleNewPanel />
+      return <SaleNewPanel customerId={overlay.customerId} draft={overlay.draft} />
     case 'sale-detail':
       return <SaleDetailPanel id={overlay.id} />
     case 'post-new':

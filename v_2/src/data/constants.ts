@@ -1,7 +1,19 @@
 export const departments = ['Coordinación General', 'Comercial', 'Marketing', 'Operaciones', 'Financiero', 'Tecnología']
 
 export const salesReps = ['Carla', 'Héctor', 'Luis', 'Lorena']
-export const channels = ['Corporativo', 'Online', 'Catálogo']
+export const channels = ['Corporativo', 'Online', 'Catálogo', 'PosiEmpresa']
+
+export const COMPANY = 'Empresa'
+export const customerKinds = ['Persona natural', COMPANY]
+
+/** Códigos de identificación fiscal con los que se guardan las fichas. */
+export const ID_TYPE = { ruc: '04', cedula: '05', passport: '06', foreign: '08' } as const
+export const idTypes: Record<string, string> = {
+  [ID_TYPE.ruc]: 'RUC',
+  [ID_TYPE.cedula]: 'Cédula',
+  [ID_TYPE.passport]: 'Pasaporte',
+  [ID_TYPE.foreign]: 'Identificación del exterior',
+}
 export const UNASSIGNED = 'Sin asignar'
 
 interface SaleStage {
@@ -33,6 +45,7 @@ export const stageRoles = saleStages.map((s) => s.role)
 /** Posiciones de etapa con reglas propias. */
 export const SALE_STAGE = {
   prospect: 0,
+  visits: 1,
   quote: 2,
   order: 3,
   supplierOrders: 5,

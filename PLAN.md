@@ -11,14 +11,14 @@ Este documento permite que cualquier agente o persona continúe el desarrollo si
 1. Lee primero [AGENTS.md](AGENTS.md). Si algo de este plan choca con esas reglas, mandan las reglas.
 2. Busca en «Estado de las fases» la primera fase sin terminar y trabaja solo en ella.
 3. Comprueba que tiene las aprobaciones indicadas. Estar escrito aquí no equivale a estar aprobado.
-4. Al terminar, verifica los criterios de la fase, actualiza su estado y añade una línea al registro del final.
+4. Al terminar, verifica los criterios de la fase, actualiza su estado, añade una línea al registro del final y actualiza el [MEMORY.md](MEMORY.md)
 
 ### Estado de las fases
 
 | Fase | Contenido | Estado | Aprobación previa |
 |---|---|---|---|
-| A0 | Preparación | Pendiente | Raul: `.gitignore` |
-| A1 | Datos y clientes | Pendiente | Persona: cambia `types/`, `services/` y `context/` |
+| A0 | Preparación | En curso: faltan las aprobaciones de Raul | `.gitignore`: confirmado el 2026-12-28 |
+| A1 | Datos y clientes | Terminada | Persona: aprobada el 2026-12-28 |
 | A2 | Cotizador con versiones | Pendiente | Persona: igual que A1. Raul: enlace a WhatsApp |
 | A3 | Crédito, convenios y condiciones financieras | Pendiente | Persona: igual que A1. Raul: aprobaciones simuladas |
 | A4 | Cobros, enlaces, facturación y conciliación | Pendiente | **Raul: pagos simulados** |
@@ -36,7 +36,7 @@ Estados posibles: Pendiente, En curso, En revisión, Terminada, Bloqueada (indic
 |---|---|---|
 | Dónde está | Carpeta `v_2`, rama `dev` | <https://posierp.netlify.app> |
 | Tecnología | React, TypeScript y Vite | Un solo archivo HTML |
-| Opciones de menú | 33 | 43 |
+| Opciones de menú | 35 | 43 |
 | Datos | `localStorage`, clave `posi-erp-v1-2026` | La misma clave, en otra dirección |
 
 - **Referencia fija:** <https://6b2d2a914d868a228682e579--posierp.netlify.app>. Es la copia del 24 de diciembre de 2026 y no debería cambiar aunque se publique otra versión. Compara siempre contra ella. Su código se puede leer con «Ver código fuente».
@@ -54,8 +54,6 @@ Estados posibles: Pendiente, En curso, En revisión, Terminada, Bloqueada (indic
 
 | Menú | Opción | Identificador en la referencia | Fase |
 |---|---|---|---|
-| Comercial | Clientes | `customers` | A1 |
-| Comercial | Clientes corporativos | `corporate` | A1 |
 | Comercial | Convenios empresariales | `agreements` | A3 |
 | Comercial | Enlaces de pago | `links` | A4 |
 | Comercial | Metas y comisiones | `commissions` | A6 |
@@ -90,10 +88,10 @@ No añadas al menú una opción cuya pantalla todavía no exista.
 
 ## A0. Preparación
 
-- [ ] Pedir a quienes usan `posierp.netlify.app` que exporten su respaldo. No subir esos archivos al repositorio.
-- [ ] Decidir con Raul si se conserva el `.gitignore` de la raíz. Lo creó Netlify al vincular la carpeta y solo ignora `.netlify`.
+- [x] Pedir a quienes usan `posierp.netlify.app` que exporten su respaldo. No hizo falta: el 2026-12-28 se confirmó que todavía nadie la usa. Si alguien empieza a usarla, pedir el respaldo y no subirlo al repositorio.
+- [x] Decidir si se conserva el `.gitignore` de la raíz. Se conserva; ignora `.netlify`, `.env`, dependencias, compilación y archivos del editor.
 - [ ] Pedir a Raul las aprobaciones de la tabla de estado.
-- [ ] Confirmar que `dev` está actualizada y que `pnpm build` y `pnpm lint` pasan antes de cambiar nada.
+- [x] Confirmar que `dev` está actualizada y que `pnpm build` y `pnpm lint` pasan antes de cambiar nada.
 
 ## A1. Datos y clientes
 
@@ -120,17 +118,17 @@ Los nombres de los campos deben coincidir con estos, porque son los que ya conti
 
 ### Conversión de datos guardados
 
-- [ ] Crear una función única que complete los datos antiguos: listas vacías donde falten y, en cada venta, `finance` con `mode: 'Contado'`, `status: 'Pendiente'` y `billing: 'Solicitud a Financiero'`.
-- [ ] Aplicarla en los tres puntos de entrada: al abrir la aplicación, al recibir cambios de otra pestaña y al restaurar los datos de ejemplo.
-- [ ] Conservar todo lo existente, incluido el importe `paid` de ventas sin detalle de cobros. No inventar cobros para justificarlo.
-- [ ] Aplicarla dos veces debe dar el mismo resultado que una.
-- [ ] Mantener la clave `posi-erp-v1-2026`. Cambiarla haría desaparecer los datos de todos.
-- [ ] No crear fichas a partir de `clientId`: solo hay cédula y nombre, y la ficha exige más datos. Úsalo para prellenar el formulario.
+- [x] Crear una función única que complete los datos antiguos: listas vacías donde falten y, en cada venta, `finance` con `mode: 'Contado'`, `status: 'Pendiente'` y `billing: 'Solicitud a Financiero'`.
+- [x] Aplicarla en los tres puntos de entrada: al abrir la aplicación, al recibir cambios de otra pestaña y al restaurar los datos de ejemplo.
+- [x] Conservar todo lo existente, incluido el importe `paid` de ventas sin detalle de cobros. No inventar cobros para justificarlo.
+- [x] Aplicarla dos veces debe dar el mismo resultado que una.
+- [x] Mantener la clave `posi-erp-v1-2026`. Cambiarla haría desaparecer los datos de todos.
+- [x] No crear fichas a partir de `clientId`: solo hay cédula y nombre, y la ficha exige más datos. Úsalo para prellenar el formulario.
 
 ### Ficha de cliente
 
-- [ ] Tipos de cliente: Persona natural, Empresa.
-- [ ] Tipos de identificación: `04` RUC, `05` Cédula, `06` Pasaporte, `08` Identificación del exterior.
+- [x] Tipos de cliente: Persona natural, Empresa.
+- [x] Tipos de identificación: `04` RUC, `05` Cédula, `06` Pasaporte, `08` Identificación del exterior.
 
 | Dato | Validación |
 |---|---|
@@ -149,13 +147,13 @@ Nombre comercial, referencia y código postal son opcionales. La identificación
 
 ### Pantallas
 
-- [ ] Clientes y Clientes corporativos (solo empresas): búsqueda, tabla, estado de la ficha y botón de alta.
-- [ ] Detalle del cliente: datos, editar, nueva cotización e historial de operaciones.
-- [ ] «Nuevo prospecto / venta»: elegir cliente registrado o crear uno sin perder lo escrito. Etapa de ingreso: Prospección, Visitas y reuniones, Cotización u Orden de compra confirmada.
-- [ ] Expediente de venta: sección «Ficha del cliente», con vincular o registrar.
-- [ ] Al vincular, guardar `customerId`, `client` y una copia en `customerSnapshot`. No se puede cambiar el cliente si hay un comprobante adjunto.
-- [ ] Cotizador: la búsqueda por cédula existente pasa a consultar `customers` y acepta también RUC y las demás identificaciones.
-- [ ] Añadir el canal `PosiEmpresa` y su barra en el dashboard.
+- [x] Clientes y Clientes corporativos (solo empresas): búsqueda, tabla, estado de la ficha y botón de alta.
+- [x] Detalle del cliente: datos, editar, nueva cotización e historial de operaciones.
+- [x] «Nuevo prospecto / venta»: elegir cliente registrado o crear uno sin perder lo escrito. Etapa de ingreso: Prospección, Visitas y reuniones, Cotización u Orden de compra confirmada.
+- [x] Expediente de venta: sección «Ficha del cliente», con vincular o registrar.
+- [x] Al vincular, guardar `customerId`, `client` y una copia en `customerSnapshot`. No se puede cambiar el cliente si hay un comprobante adjunto.
+- [x] Cotizador: la búsqueda por cédula existente pasa a consultar `customers` y acepta también RUC y las demás identificaciones.
+- [x] Añadir el canal `PosiEmpresa` y su barra en el dashboard.
 
 **Se considera terminada cuando:** abre sin errores un respaldo de cada versión; un cliente incompleto o repetido no se guarda; editar una ficha no altera las copias de ventas anteriores.
 
@@ -410,3 +408,5 @@ La fuente de los requisitos es «POSI ERP - Documento maestro de arquitectura y 
 | Fecha | Fase | Qué se hizo | Comprobado | Pendiente |
 |---|---|---|---|---|
 | 2026-12-28 | — | Comparación con `posierp` y creación de este plan | Lectura del código de ambas versiones, sin probarlas en pantalla | Empezar por A0 |
+| 2026-12-28 | A0 | Se conserva el `.gitignore` de la raíz y se descarta pedir respaldos porque nadie usa `posierp` | `dev` igual que GitHub; `pnpm build` y `pnpm lint` sin errores | Aprobaciones de la tabla de estado |
+| 2026-12-28 | A1 | Datos nuevos y conversión de los guardados, fichas de clientes, dos pantallas, vinculación con ventas y cotizador, canal `PosiEmpresa` | `pnpm build` y `pnpm lint`; en pantalla: datos de ambas versiones sin pérdidas, validaciones, duplicados, copias de ventas intactas, tema claro, oscuro y móvil | Nada; aprobada por la persona |

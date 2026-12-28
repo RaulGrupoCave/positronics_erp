@@ -71,11 +71,152 @@ export interface SaleLine {
   qty: number
 }
 
+export interface Address {
+  country: string
+  province: string
+  city: string
+  street: string
+  reference: string
+  postal: string
+}
+
+export interface CreditReview {
+  status: string
+  limit: number
+  days: number
+  until: string
+  note: string
+  at: string
+}
+
+export interface Credit extends CreditReview {
+  history: CreditReview[]
+}
+
+export interface Customer {
+  id: string
+  kind: string
+  /** Código del tipo de identificación; ver idTypes en data/constants. */
+  idType: string
+  taxId: string
+  name: string
+  email: string
+  phone: string
+  contact: string
+  tradeName: string
+  owner: string
+  billing: Address
+  sameAddress: boolean
+  shipping: Address
+  created: string
+  updated: string
+  credit?: Credit
+}
+
+export interface Agreement {
+  id: string
+  name: string
+  /** Identificador del cliente empresarial. */
+  company: string
+  type: string
+  status: string
+  until: string
+  owner: string
+  document: string
+  terms: string
+  rules: string
+}
+
+export interface QuoteTotals {
+  subtotal: number
+  discount: number
+  shipping: number
+  rate: number
+  tax: number
+  amount: number
+}
+
+export interface QuoteVersion {
+  number: number
+  at: string
+  customer: Customer
+  lines: SaleLine[]
+  totals: QuoteTotals
+  decision?: { status: string; evidence: string; at: string }
+}
+
+/** Condiciones financieras; hasta que se registran solo existen los tres primeros campos. */
+export interface Finance {
+  mode: string
+  status: string
+  billing: string
+  agreement?: string
+  beneficiary?: string
+  payer?: string
+  advance?: number
+  due?: string
+  validUntil?: string
+  note?: string
+  supply?: boolean
+  accepted?: boolean
+  at?: string
+}
+
+export interface PaymentLink {
+  id: string
+  purpose: string
+  amount: number
+  until: string
+  status: string
+  created: string
+  version: number
+  provider: string
+}
+
+export interface Payment {
+  id: string
+  method: string
+  reference: string
+  amount: number
+  date: string
+  status: string
+}
+
+export interface Invoice {
+  status: string
+  amount: number
+  reference: string
+  customer: Customer | null
+  at: string
+}
+
+export interface Adjustment {
+  id: string
+  type: string
+  amount: number
+  reason: string
+  status: string
+  at: string
+  evidence?: string
+  reviewed?: string
+}
+
+/** Copia de los datos de la venta en el momento de generar un documento. */
+export interface DocSnapshot {
+  customerSnapshot?: Customer
+  lines: SaleLine[]
+  client: string
+  amount: number
+  quoteTotals?: QuoteTotals
+}
+
 export interface SaleDoc {
   name: string
   type: string
   data?: string
   filename?: string
+  version?: number
+  snapshot?: DocSnapshot
 }
 
 export interface SaleActivity {
@@ -88,8 +229,11 @@ export interface SaleActivity {
 export interface Sale {
   id: string
   client: string
-  /** Número de cédula; falta en las operaciones registradas sin ella. */
+  /** Cédula de operaciones anteriores a las fichas de cliente; solo sirve para prellenarlas. */
   clientId?: string
+  customerId?: string
+  /** Copia de la ficha al vincularla: no cambia si después se edita el cliente. */
+  customerSnapshot?: Customer
   channel: string
   owner: string
   stage: number
@@ -106,6 +250,13 @@ export interface Sale {
   docs: SaleDoc[]
   activities?: SaleActivity[]
   log: LogEntry[]
+  quoteTotals?: QuoteTotals
+  versions: QuoteVersion[]
+  finance: Finance
+  links: PaymentLink[]
+  payments: Payment[]
+  invoice?: Invoice
+  adjustments: Adjustment[]
 }
 
 /** state: 0 planificación · 1 aprobado Marketing · 2 aprobado General · 3 publicado */
@@ -178,7 +329,16 @@ export interface Database {
   batches: ImportBatch[]
   providerRequests: ProviderRequest[]
   settings: Settings
+  customers: Customer[]
+  agreements: Agreement[]
 }
+
+type SaleAdditions = 'versions' | 'finance' | 'links' | 'payments' | 'adjustments'
+export type StoredSale = Omit<Sale, SaleAdditions> & Partial<Pick<Sale, SaleAdditions>>
+
+/** Base guardada por cualquier versión: puede no tener los datos añadidos después. */
+export type StoredDatabase = Omit<Database, 'sales' | 'customers' | 'agreements'> &
+  Partial<Pick<Database, 'customers' | 'agreements'>> & { sales: StoredSale[] }
 
 export type Theme = 'light' | 'dark'
 
@@ -190,6 +350,8 @@ export type ViewId =
   | 'requests'
   | 'approvals'
   | 'crm'
+  | 'customers'
+  | 'corporate'
   | 'quote'
   | 'orders'
   | 'after'
@@ -221,12 +383,22 @@ export type ReqViewMode = 'kanban' | 'table'
 export type ReqArea = 'Marketing' | 'Tecnología'
 
 export interface QuoteDraft {
-  clientId: string
-  client: string
+  /** Identificación escrita en el buscador. */
+  taxId: string
+  /** Ficha seleccionada; vacío si todavía no hay ninguna. */
+  customerId: string
   owner: string
   channel: string
   lines: SaleLine[]
 }
+
+/** A dónde se vuelve después de guardar una ficha de cliente. */
+export type CustomerReturn =
+  | { to: 'quote' }
+  | { to: 'sale-new'; draft: Record<string, string> }
+  | { to: 'sale'; id: string }
+
+export type CustomerPrefill = Partial<Pick<Customer, 'name' | 'idType' | 'taxId'>>
 
 /** Paneles laterales y modales que puede abrir la aplicación. */
 export type Overlay =
@@ -237,7 +409,10 @@ export type Overlay =
   | { type: 'supplier'; name?: string }
   | { type: 'supplier-request'; supplier?: string }
   | { type: 'provider-package'; id: string }
-  | { type: 'sale-new' }
+  | { type: 'customer-form'; id?: string; prefill?: CustomerPrefill; back?: CustomerReturn }
+  | { type: 'customer-detail'; id: string }
+  | { type: 'customer-link'; saleId: string }
+  | { type: 'sale-new'; customerId?: string; draft?: Record<string, string> }
   | { type: 'sale-detail'; id: string }
   | { type: 'post-new' }
   | { type: 'post-detail'; id: string }

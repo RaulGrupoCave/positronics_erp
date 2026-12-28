@@ -32,6 +32,8 @@ export const navigation: NavGroup[] = [
     name: 'COMERCIAL',
     items: [
       { id: 'crm', label: 'CRM y prospección', icon: 'users' },
+      { id: 'customers', label: 'Clientes', icon: 'users' },
+      { id: 'corporate', label: 'Clientes corporativos', icon: 'building' },
       { id: 'quote', label: 'Cotizador', icon: 'calculator' },
       { id: 'orders', label: 'Órdenes de compra', icon: 'cart' },
       { id: 'after', label: 'Posventa', icon: 'heart' },

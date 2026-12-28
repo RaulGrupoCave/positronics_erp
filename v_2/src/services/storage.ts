@@ -1,6 +1,7 @@
 import { PERSONAL_GROUP } from '../data/navigation'
 import { createSeed } from '../data/seed'
-import type { CrmViewMode, Database, Theme } from '../types'
+import type { CrmViewMode, Database, StoredDatabase, Theme } from '../types'
+import { completeDatabase } from './migration'
 
 export const DB_KEY = 'posi-erp-v1-2026'
 const THEME_KEY = 'posi-erp-theme-v1'
@@ -33,8 +34,12 @@ function parse<T>(raw: string | null): T | null {
   }
 }
 
-export const parseDatabase = (raw: string | null) => parse<Database>(raw)
-export const loadDatabase = (): Database => parseDatabase(read(DB_KEY)) ?? createSeed()
+export function parseDatabase(raw: string | null): Database | null {
+  const stored = parse<StoredDatabase>(raw)
+  return stored && completeDatabase(stored)
+}
+export const createDatabase = (): Database => completeDatabase(createSeed())
+export const loadDatabase = (): Database => parseDatabase(read(DB_KEY)) ?? createDatabase()
 export const saveDatabase = (db: Database) => write(DB_KEY, JSON.stringify(db))
 
 export const loadTheme = (): Theme => (read(THEME_KEY) === 'dark' ? 'dark' : 'light')

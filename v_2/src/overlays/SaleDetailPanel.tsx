@@ -1,4 +1,5 @@
 import type { SubmitEvent } from 'react'
+import { CustomerCard } from '../components/shared/CustomerCard'
 import {
   Button,
   DataTable,
@@ -16,7 +17,7 @@ import {
 } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { SALE_STAGE, stageRoles, stages } from '../data/constants'
-import { addDoc, addLog, isClosed } from '../services/sales'
+import { addDoc, addLog, isClosed, saleCustomer } from '../services/sales'
 import type { Sale, SaleDoc } from '../types'
 import { dateLabel, iso, stamp } from '../utils/dates'
 import { readAttachments, tooLarge } from '../utils/files'
@@ -229,9 +230,10 @@ function ActivityForm({ sale }: { sale: Sale }) {
 }
 
 export function SaleDetailPanel({ id }: { id: string }) {
-  const { db } = useErp()
+  const { db, openOverlay } = useErp()
   const sale = db.sales.find((s) => s.id === id)
   if (!sale) return null
+  const customer = saleCustomer(db, sale)
   const closed = isClosed(sale)
 
   return (
@@ -243,6 +245,20 @@ export function SaleDetailPanel({ id }: { id: string }) {
         <KeyValue label="Valor de venta" value={money(sale.amount)} />
         <KeyValue label="Cobrado" value={money(sale.paid)} />
       </div>
+      <PanelSection title="Ficha del cliente">
+        <CustomerCard customer={customer} />
+        <div className="actions gap">
+          {customer ? (
+            <Button variant="small" onClick={() => openOverlay({ type: 'customer-detail', id: customer.id })}>
+              Ver ficha
+            </Button>
+          ) : (
+            <Button variant="small" onClick={() => openOverlay({ type: 'customer-link', saleId: id })}>
+              Vincular o registrar cliente
+            </Button>
+          )}
+        </div>
+      </PanelSection>
       {!closed && (
         <PanelSection title="Planificación">
           <PlanForm sale={sale} />

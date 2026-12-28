@@ -1,8 +1,11 @@
 import { useState } from 'react'
+import { CustomerCard } from '../components/shared/CustomerCard'
+import { CustomerSelect } from '../components/shared/CustomerSelect'
 import { Button, Card, DataTable, Field, KeyValue, PageTitle, SelectField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { channels, SALE_STAGE, salesReps } from '../data/constants'
-import { addLog } from '../services/sales'
+import { cleanTaxId, completeCustomers, prefillFrom } from '../services/customers'
+import { addLog, newSaleRecords, setCustomer } from '../services/sales'
 import type { Sale, SaleLine } from '../types'
 import { iso } from '../utils/dates'
 import { money, sum, uid } from '../utils/format'
@@ -45,21 +48,27 @@ function CellInput({ label, value, min, step, onCommit }: CellInputProps) {
 
 export function QuotePage() {
   const { db, save, quote, setQuote, notify, navigate, openOverlay } = useErp()
-  const { clientId, client, owner, channel, lines } = quote
+  const { taxId, customerId, owner, channel, lines } = quote
   const [productId, setProductId] = useState(db.products[0]?.id ?? '')
   const [qty, setQty] = useState('1')
 
-  const findClient = (id: string) => (id ? db.sales.find((s) => s.clientId === id)?.client : undefined)
-  const knownClient = findClient(clientId)
+  const customers = completeCustomers(db)
+  const customer = customers.find((c) => c.id === customerId)
+  const incomplete =
+    !customer && taxId ? db.customers.find((c) => cleanTaxId(c.taxId) === cleanTaxId(taxId)) : undefined
 
-  const changeClientId = (value: string) => {
-    const id = value.replace(/\D/g, '')
-    const found = findClient(id)
-    if (found) setQuote({ clientId: id, client: found })
-    // El nombre que se completó solo pertenece a la cédula anterior: no debe quedar con otra.
-    else if (knownClient && id !== clientId) setQuote({ clientId: id, client: '' })
-    else setQuote({ clientId: id })
+  const changeTaxId = (value: string) => {
+    const found = customers.find((c) => cleanTaxId(c.taxId) === cleanTaxId(value))
+    setQuote({ taxId: value, customerId: found?.id ?? '' })
   }
+
+  const registerCustomer = () =>
+    openOverlay({
+      type: 'customer-form',
+      id: incomplete?.id,
+      prefill: customer ? undefined : prefillFrom(db, taxId),
+      back: { to: 'quote' },
+    })
 
   const amount = sum(lines, (l) => l.qty * l.price)
   const cost = sum(lines, (l) => l.qty * (l.cost + l.shipping))
@@ -81,14 +90,13 @@ export function QuotePage() {
   }
 
   const saveQuote = () => {
-    if (!clientId || !client.trim() || !lines.length) {
-      notify('Indica la cédula y el nombre del cliente, y agrega al menos un producto.')
+    if (!customer || !lines.length) {
+      notify('Selecciona un cliente con ficha completa y agrega al menos un producto.')
       return
     }
     const sale: Sale = {
       id: uid('COT'),
-      client,
-      clientId,
+      client: customer.name,
       channel,
       owner,
       stage: SALE_STAGE.quote,
@@ -99,10 +107,12 @@ export function QuotePage() {
       docs: [{ name: 'Cotización', type: 'Automático' }],
       created: iso(),
       log: [],
+      ...newSaleRecords(),
     }
+    setCustomer(sale, customer)
     addLog(sale, 'Cotización creada desde catálogo maestro.')
     save((draft) => draft.sales.unshift(sale), 'Cotización guardada.')
-    setQuote({ lines: [], clientId: '', client: '' })
+    setQuote({ lines: [], taxId: '', customerId: '' })
     navigate('crm')
     openOverlay({ type: 'sale-detail', id: sale.id })
   }
@@ -110,7 +120,7 @@ export function QuotePage() {
   return (
     <>
       <PageTitle title="Cotizador" subtitle="Productos del catálogo maestro y costos vigentes">
-        <Button icon="x" onClick={() => setQuote({ lines: [], clientId: '', client: '' })}>
+        <Button icon="x" onClick={() => setQuote({ lines: [], taxId: '', customerId: '' })}>
           Nuevo cálculo
         </Button>
       </PageTitle>
@@ -120,18 +130,21 @@ export function QuotePage() {
           <h2>Datos del cliente</h2>
           <div className="formgrid gap">
             <Field
-              label="Número de cédula"
-              inputMode="numeric"
+              label="Buscar por identificación"
               autoComplete="off"
-              value={clientId}
-              placeholder="Solo números"
-              onChange={(e) => changeClientId(e.target.value)}
+              maxLength={20}
+              value={taxId}
+              placeholder="Cédula, RUC o pasaporte"
+              onChange={(e) => changeTaxId(e.target.value)}
             />
-            <Field
-              label="Cliente"
-              value={client}
-              placeholder="Nombre del cliente"
-              onChange={(e) => setQuote({ client: e.target.value })}
+            <CustomerSelect
+              value={customer?.id ?? ''}
+              onChange={(e) =>
+                setQuote({
+                  customerId: e.target.value,
+                  taxId: customers.find((c) => c.id === e.target.value)?.taxId ?? '',
+                })
+              }
             />
             <SelectField
               label="Asesor"
@@ -147,12 +160,22 @@ export function QuotePage() {
             />
           </div>
           <p className="smallnote" role="status">
-            {!clientId
-              ? 'Escribe la cédula para buscar al cliente.'
-              : knownClient
-                ? `Cliente encontrado: ${knownClient}.`
-                : 'Cédula no registrada. Si es un cliente nuevo, escribe su nombre.'}
+            {customer
+              ? `Cliente encontrado: ${customer.name}`
+              : incomplete
+                ? `La ficha de ${incomplete.name} está incompleta. Complétala para cotizar.`
+                : taxId.trim()
+                  ? 'Identificación no registrada. Registra al cliente para cotizar.'
+                  : 'Escribe la identificación o elige un cliente registrado.'}
           </p>
+          <div className="actions gap">
+            <Button icon={incomplete ? 'edit' : 'plus'} onClick={registerCustomer}>
+              {incomplete ? 'Completar ficha' : 'Nuevo cliente'}
+            </Button>
+          </div>
+          <div className="gap">
+            <CustomerCard customer={customer} />
+          </div>
         </div>
         <div className="card">
           <h2>Agregar producto</h2>

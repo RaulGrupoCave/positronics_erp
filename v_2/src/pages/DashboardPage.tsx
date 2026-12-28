@@ -8,7 +8,7 @@ import { reqStats } from '../services/requirements'
 import { confirmedSales } from '../services/sales'
 import { money, num, sum } from '../utils/format'
 
-const channelTones = [undefined, 'gray', 'light'] as const
+const channelTones = [undefined, 'gray', 'light', undefined] as const
 const featuredTeam = team.filter((m) => ['Marketing', 'Tecnología'].includes(m.department)).slice(0, 6)
 
 export function DashboardPage() {

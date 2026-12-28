@@ -7,6 +7,7 @@ import { CampaignsPage } from './CampaignsPage'
 import { CatalogUpdatesPage } from './CatalogUpdatesPage'
 import { CrmPage } from './CrmPage'
 import { CronopostPage } from './CronopostPage'
+import { CustomersPage } from './CustomersPage'
 import { DashboardPage } from './DashboardPage'
 import { DocumentsPage } from './DocumentsPage'
 import { EcommercePage } from './EcommercePage'
@@ -31,6 +32,8 @@ const pages: Record<ViewId, () => ReactNode> = {
   requests: () => <RequirementsPage />,
   approvals: () => <ApprovalsPage />,
   crm: () => <CrmPage />,
+  customers: () => <CustomersPage />,
+  corporate: () => <CustomersPage corporate />,
   quote: () => <QuotePage />,
   orders: () => (
     <SalesStagePage
