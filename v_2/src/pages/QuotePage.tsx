@@ -45,9 +45,21 @@ function CellInput({ label, value, min, step, onCommit }: CellInputProps) {
 
 export function QuotePage() {
   const { db, save, quote, setQuote, notify, navigate, openOverlay } = useErp()
-  const { client, owner, channel, lines } = quote
+  const { clientId, client, owner, channel, lines } = quote
   const [productId, setProductId] = useState(db.products[0]?.id ?? '')
   const [qty, setQty] = useState('1')
+
+  const findClient = (id: string) => (id ? db.sales.find((s) => s.clientId === id)?.client : undefined)
+  const knownClient = findClient(clientId)
+
+  const changeClientId = (value: string) => {
+    const id = value.replace(/\D/g, '')
+    const found = findClient(id)
+    if (found) setQuote({ clientId: id, client: found })
+    // El nombre que se completó solo pertenece a la cédula anterior: no debe quedar con otra.
+    else if (knownClient && id !== clientId) setQuote({ clientId: id, client: '' })
+    else setQuote({ clientId: id })
+  }
 
   const amount = sum(lines, (l) => l.qty * l.price)
   const cost = sum(lines, (l) => l.qty * (l.cost + l.shipping))
@@ -69,13 +81,14 @@ export function QuotePage() {
   }
 
   const saveQuote = () => {
-    if (!client.trim() || !lines.length) {
-      notify('Indica el cliente y agrega al menos un producto.')
+    if (!clientId || !client.trim() || !lines.length) {
+      notify('Indica la cédula y el nombre del cliente, y agrega al menos un producto.')
       return
     }
     const sale: Sale = {
       id: uid('COT'),
       client,
+      clientId,
       channel,
       owner,
       stage: SALE_STAGE.quote,
@@ -89,7 +102,7 @@ export function QuotePage() {
     }
     addLog(sale, 'Cotización creada desde catálogo maestro.')
     save((draft) => draft.sales.unshift(sale), 'Cotización guardada.')
-    setQuote({ lines: [], client: '' })
+    setQuote({ lines: [], clientId: '', client: '' })
     navigate('crm')
     openOverlay({ type: 'sale-detail', id: sale.id })
   }
@@ -97,7 +110,7 @@ export function QuotePage() {
   return (
     <>
       <PageTitle title="Cotizador" subtitle="Productos del catálogo maestro y costos vigentes">
-        <Button icon="x" onClick={() => setQuote({ lines: [], client: '' })}>
+        <Button icon="x" onClick={() => setQuote({ lines: [], clientId: '', client: '' })}>
           Nuevo cálculo
         </Button>
       </PageTitle>
@@ -106,6 +119,14 @@ export function QuotePage() {
         <div className="card">
           <h2>Datos del cliente</h2>
           <div className="formgrid gap">
+            <Field
+              label="Número de cédula"
+              inputMode="numeric"
+              autoComplete="off"
+              value={clientId}
+              placeholder="Solo números"
+              onChange={(e) => changeClientId(e.target.value)}
+            />
             <Field
               label="Cliente"
               value={client}
@@ -125,6 +146,13 @@ export function QuotePage() {
               onChange={(e) => setQuote({ channel: e.target.value })}
             />
           </div>
+          <p className="smallnote" role="status">
+            {!clientId
+              ? 'Escribe la cédula para buscar al cliente.'
+              : knownClient
+                ? `Cliente encontrado: ${knownClient}.`
+                : 'Cédula no registrada. Si es un cliente nuevo, escribe su nombre.'}
+          </p>
         </div>
         <div className="card">
           <h2>Agregar producto</h2>

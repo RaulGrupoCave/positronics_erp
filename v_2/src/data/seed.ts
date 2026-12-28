@@ -185,6 +185,7 @@ export function createSeed(): Database {
       {
         id: 'OC-00142',
         client: 'Empresa Alfa',
+        clientId: '1000000001',
         channel: 'Corporativo',
         owner: 'Carla',
         stage: 5,
@@ -202,6 +203,7 @@ export function createSeed(): Database {
       {
         id: 'OC-00143',
         client: 'Cliente digital 01',
+        clientId: '1000000002',
         channel: 'Online',
         owner: 'Lorena',
         stage: 9,
@@ -218,6 +220,7 @@ export function createSeed(): Database {
       {
         id: 'COT-00310',
         client: 'Cliente Beta',
+        clientId: '1000000003',
         channel: 'Corporativo',
         owner: 'Héctor',
         stage: 2,
@@ -234,6 +237,7 @@ export function createSeed(): Database {
       {
         id: 'PRO-0018',
         client: 'Cliente Gamma',
+        clientId: '1000000004',
         channel: 'Corporativo',
         owner: 'Luis',
         stage: 0,
@@ -265,6 +269,7 @@ export function createSeed(): Database {
       {
         id: 'OC-00145',
         client: 'Empresa Delta',
+        clientId: '1000000005',
         channel: 'Corporativo',
         owner: 'Carla',
         stage: 7,

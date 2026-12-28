@@ -88,6 +88,8 @@ export interface SaleActivity {
 export interface Sale {
   id: string
   client: string
+  /** Número de cédula; falta en las operaciones registradas sin ella. */
+  clientId?: string
   channel: string
   owner: string
   stage: number
@@ -219,6 +221,7 @@ export type ReqViewMode = 'kanban' | 'table'
 export type ReqArea = 'Marketing' | 'Tecnología'
 
 export interface QuoteDraft {
+  clientId: string
   client: string
   owner: string
   channel: string
