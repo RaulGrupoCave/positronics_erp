@@ -1,6 +1,7 @@
 import { departments, UNASSIGNED } from '../data/constants'
 import { ROLE, roleAreas, userRoles } from '../data/users'
 import type { Database, User } from '../types'
+import { isNationalId } from '../utils/credentials'
 import { isEmail, normalize, unique } from '../utils/format'
 import { seesOnlyOwnSales } from './permissions'
 import { isOpen } from './requirements'
@@ -42,9 +43,11 @@ export const openWork = (db: Database, name: string) => ({
 })
 
 /** Motivo por el que no se puede guardar la ficha; vacío si es válida. */
-export function userError(db: Database, user: User): string {
-  const others = db.users.filter((u) => u.id !== user.id)
+export function userError(users: User[], user: User): string {
+  const others = users.filter((u) => u.id !== user.id)
   const name = normalize(user.name)
+  if (!isNationalId(user.nationalId)) return 'Ingresa un número de cédula válido, de 10 dígitos.'
+  if (others.some((u) => u.nationalId === user.nationalId)) return 'Ya existe un usuario con esta cédula.'
   if (!name) return 'Ingresa el nombre del usuario.'
   if (RESERVED_NAMES.includes(name)) return 'Ese nombre está reservado por el sistema. Usa otro.'
   if (others.some((u) => normalize(u.name) === name)) return 'Ya existe un usuario con este nombre.'
@@ -57,7 +60,7 @@ export function userError(db: Database, user: User): string {
   if (user.role !== ROLE.manager && user.department !== roleAreas[user.role])
     return `El rol ${user.role} corresponde al área ${roleAreas[user.role]}.`
 
-  const before = db.users.find((u) => u.id === user.id)
+  const before = users.find((u) => u.id === user.id)
   const leaves = before?.active && (!user.active || user.department !== before.department)
   if (
     leaves &&

@@ -9,7 +9,11 @@ function completeUsers(stored: User[] = []): User[] {
     (demo) =>
       !stored.some((u) => u.id === demo.id || u.email === demo.email || normalize(u.name) === normalize(demo.name)),
   )
-  const users = [...stored, ...missing]
+  // Las fichas guardadas antes de existir la cédula reciben la de su usuario de ejemplo, o quedan sin ella.
+  const users = [...stored, ...missing].map((u) => ({
+    ...u,
+    nationalId: u.nationalId ?? demoUsers().find((demo) => demo.id === u.id)?.nationalId ?? '',
+  }))
   if (users.some((u) => u.active && u.role === ROLE.coordinator)) return users
   const fallback = demoUsers().find((u) => u.role === ROLE.coordinator)
   return users.map((u) =>

@@ -7,7 +7,7 @@ import { canOpenView, visibleData, type Guard } from '../services/permissions'
 import { emptyQuote } from '../services/quotes'
 import {
   createDatabase,
-  DB_KEY,
+  dbKey,
   loadCrmView,
   loadDatabase,
   loadOpenGroups,
@@ -24,15 +24,25 @@ import { assignableReps, currentUser } from '../services/users'
 import type { Database, Overlay, QuoteDraft, ReqArea, ReqViewMode, Sale, SaleDoc, ViewId } from '../types'
 import { currentMonth } from '../utils/dates'
 import { ErpContext, type ErpContextValue } from './ErpContext'
+import { useSession } from './SessionContext'
 
 const TOAST_MS = 3800
 
 export function ErpProvider({ children }: { children: ReactNode }) {
-  const [allData, setAllData] = useState(loadDatabase)
+  const session = useSession()
+  /** Con cuentas reales, los usuarios y quién está usando la aplicación los decide el servidor. */
+  const real = !session.demo
+  const [localData, setAllData] = useState(() => loadDatabase(real))
   // Última versión de la base: evita perder cambios tras operaciones asíncronas (lectura de archivos).
-  const latestDb = useRef(allData)
+  const latestDb = useRef(localData)
+  const serverUsers = session.users
+  const allData = useMemo(
+    () => (real ? { ...localData, users: serverUsers } : localData),
+    [real, localData, serverUsers],
+  )
   const [userId, setUserId] = useState(loadUserId)
-  const user = currentUser(allData, userId)
+  const account = real ? (serverUsers.find((u) => u.id === session.account?.id) ?? session.account) : null
+  const user = account ?? currentUser(allData, userId)
   const db = useMemo(() => visibleData(allData, user), [allData, user])
 
   const [view, setView] = useState<ViewId>('dashboard')
@@ -72,7 +82,7 @@ export function ErpProvider({ children }: { children: ReactNode }) {
     }
     // Sincroniza los cambios hechos en otra pestaña.
     const onStorage = (e: StorageEvent) => {
-      const next = e.key === DB_KEY ? parseDatabase(e.newValue) : null
+      const next = e.key === dbKey(real) ? parseDatabase(e.newValue) : null
       if (!next) return
       latestDb.current = next
       setAllData(next)
@@ -83,7 +93,7 @@ export function ErpProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('storage', onStorage)
     }
-  }, [])
+  }, [real])
 
   const notify = (message: string) => {
     window.clearTimeout(toastTimer.current)
@@ -94,7 +104,7 @@ export function ErpProvider({ children }: { children: ReactNode }) {
   const commit = (next: Database, message: string) => {
     latestDb.current = next
     setAllData(next)
-    notify(saveDatabase(next) ? message : 'No se pudo guardar: espacio local insuficiente.')
+    notify(saveDatabase(next, real) ? message : 'No se pudo guardar: espacio local insuficiente.')
   }
 
   const updateGroups = (groups: string[]) => {
@@ -119,19 +129,22 @@ export function ErpProvider({ children }: { children: ReactNode }) {
     db,
     allData,
     save: (guard, mutate, message) => {
-      const problem = guard(latestDb.current, user)
+      const latest = real ? { ...latestDb.current, users: serverUsers } : latestDb.current
+      const problem = guard(latest, user)
       if (problem) {
         notify(problem)
         return false
       }
-      const draft = structuredClone(latestDb.current)
+      const draft = structuredClone(latest)
       mutate(draft)
-      signChanges(latestDb.current, draft, user)
+      signChanges(latest, draft, user)
       commit(draft, message)
       return true
     },
     user,
     viewAs: (id) => {
+      // Con cuentas reales nadie puede hacerse pasar por otra persona.
+      if (real) return
       const next = currentUser(allData, id)
       setUserId(next.id)
       saveUserId(next.id)
@@ -143,7 +156,8 @@ export function ErpProvider({ children }: { children: ReactNode }) {
     can: (guard: Guard) => !guard(allData, user),
     canView: (next) => canOpenView(user, next),
     resetDatabase: () => {
-      if (!canOpenView(user, 'settings')) return
+      // Los datos de ejemplo solo existen en la demostración.
+      if (real || !canOpenView(user, 'settings')) return
       commit(createDatabase(), 'Datos de ejemplo restaurados.')
       navigate('dashboard')
     },

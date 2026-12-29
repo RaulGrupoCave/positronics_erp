@@ -348,9 +348,14 @@ export interface Settings {
   margin: number
 }
 
-/** Ficha de un colaborador (demo). No es una cuenta de acceso; el rol ordena la demostración, no protege datos. */
+/**
+ * Ficha de un colaborador. Con el servidor conectado es su cuenta de acceso; en la demostración
+ * local no lo es, y el rol solo ordena lo que se muestra.
+ */
 export interface User {
   id: string
+  /** Número de cédula: es el usuario con el que entra. Vacío si quien consulta no administra cuentas. */
+  nationalId: string
   /** Único: identifica al responsable en ventas, clientes, requerimientos y publicaciones. */
   name: string
   email: string
@@ -484,3 +489,4 @@ export type Overlay =
   | { type: 'post-detail'; id: string }
   | { type: 'campaign'; index?: number }
   | { type: 'user-form'; id?: string }
+  | { type: 'password-form' }

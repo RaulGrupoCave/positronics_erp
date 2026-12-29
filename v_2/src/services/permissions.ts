@@ -296,5 +296,7 @@ export function overlayGuard(overlay: Overlay): Guard {
       return need(marketing)
     case 'user-form':
       return needCoordinator
+    case 'password-form':
+      return anyone
   }
 }

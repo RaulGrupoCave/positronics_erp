@@ -1,12 +1,16 @@
 import { useState } from 'react'
 import { Button, Card, DataTable, FilterSelect, Flag, MainCell, PageTitle, SearchBox } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { useSession } from '../context/SessionContext'
 import { departments } from '../data/constants'
-import { permissionMatrix, USER_ACTIVE, USER_INACTIVE, userStatuses } from '../data/users'
+import { permissionMatrix, userStatuses } from '../data/users'
 import { matches } from '../utils/format'
 
 export function RolesPage() {
   const { db, openOverlay } = useErp()
+  const { demo } = useSession()
+  const mark = demo ? ' (demo)' : ''
+  const [active, inactive] = userStatuses(demo)
   const [search, setSearch] = useState('')
   const [department, setDepartment] = useState('Todas')
   const [status, setStatus] = useState('Todos')
@@ -14,40 +18,45 @@ export function RolesPage() {
   const users = db.users.filter(
     (u) =>
       (department === 'Todas' || u.department === department) &&
-      (status === 'Todos' || u.active === (status === USER_ACTIVE)) &&
-      matches(search, u.name, u.email, u.role, u.position),
+      (status === 'Todos' || u.active === (status === active)) &&
+      matches(search, u.name, u.email, u.role, u.position, u.nationalId),
   )
 
   return (
     <>
       <PageTitle
         title="Usuarios y permisos"
-        subtitle="Permisos de demostración · sin cuentas de acceso ni contraseñas"
+        subtitle={
+          demo
+            ? 'Permisos de demostración · sin cuentas de acceso ni contraseñas'
+            : 'Cuentas de acceso con cédula y contraseña'
+        }
       >
         <Button variant="primary" icon="plus" onClick={() => openOverlay({ type: 'user-form' })}>
-          Nuevo usuario (demo)
+          Nuevo usuario{mark}
         </Button>
       </PageTitle>
-      <Card title="Usuarios (demo)">
+      <Card title={`Usuarios${mark}`}>
         <div className="filters">
           <SearchBox
             value={search}
             onChange={setSearch}
-            placeholder="Nombre, correo, rol o cargo"
+            placeholder="Nombre, cédula, correo, rol o cargo"
             label="Buscar usuarios"
           />
           <FilterSelect label="Área" value={department} options={['Todas', ...departments]} onChange={setDepartment} />
-          <FilterSelect label="Estado" value={status} options={['Todos', ...userStatuses]} onChange={setStatus} />
+          <FilterSelect label="Estado" value={status} options={['Todos', active, inactive]} onChange={setStatus} />
         </div>
         <DataTable
-          heads={['Usuario', 'Área', 'Rol (demo)', 'Estado', '']}
+          heads={['Usuario', 'Cédula', 'Área', `Rol${mark}`, 'Estado', '']}
           rows={users.map((u) => ({
             key: u.id,
             cells: [
               <MainCell title={u.name} detail={[u.position, u.email].filter(Boolean).join(' · ')} />,
+              u.nationalId || '—',
               u.department,
               u.role,
-              <Flag color={u.active ? 'green' : undefined}>{u.active ? USER_ACTIVE : USER_INACTIVE}</Flag>,
+              <Flag color={u.active ? 'green' : undefined}>{u.active ? active : inactive}</Flag>,
               <Button
                 variant="small"
                 aria-label={`Editar a ${u.name}`}
@@ -59,11 +68,19 @@ export function RolesPage() {
           }))}
         />
       </Card>
-      <Card title="Permisos por rol (demo)" className="gap">
-        <p className="callout neutral">
-          Pruébalos con «Ver como… (demo)». Ordenan la demostración, pero no protegen los datos: están en el navegador y
-          cualquiera puede cambiar de usuario.
-        </p>
+      <Card title={`Permisos por rol${mark}`} className="gap">
+        {demo ? (
+          <p className="callout neutral">
+            Pruébalos con «Ver como… (demo)». Ordenan la demostración, pero no protegen los datos: están en el navegador
+            y cualquiera puede cambiar de usuario.
+          </p>
+        ) : (
+          <p className="callout neutral">
+            El servidor ya comprueba quién entra y quién puede administrar las cuentas. El resto de los permisos ordena
+            lo que cada rol ve y hace en pantalla, pero todavía no protege las ventas ni los clientes: esos datos siguen
+            en el navegador de cada persona.
+          </p>
+        )}
         <div className="gap">
           <DataTable
             heads={['Rol', 'Puede modificar', 'Puede aprobar', 'No ve']}

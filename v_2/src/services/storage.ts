@@ -4,6 +4,9 @@ import type { CrmViewMode, Database, PriceList, StoredDatabase, Theme } from '..
 import { completeDatabase } from './migration'
 
 export const DB_KEY = 'posi-erp-v1-2026'
+/** Datos de quien entra con su cuenta. Van aparte de los de demostración para no mezclarlos nunca. */
+const REAL_DB_KEY = 'posi-erp-real-v1'
+export const dbKey = (real: boolean) => (real ? REAL_DB_KEY : DB_KEY)
 const PRICE_LIST_KEY = 'posi-erp-price-list-v1'
 const THEME_KEY = 'posi-erp-theme-v1'
 const GROUPS_KEY = 'posi-erp-nav-v3'
@@ -40,9 +43,30 @@ export function parseDatabase(raw: string | null): Database | null {
   const stored = parse<StoredDatabase>(raw)
   return stored && completeDatabase(stored)
 }
-export const createDatabase = (): Database => completeDatabase(createSeed())
-export const loadDatabase = (): Database => parseDatabase(read(DB_KEY)) ?? createDatabase()
-export const saveDatabase = (db: Database) => write(DB_KEY, JSON.stringify(db))
+
+/** Base sin registros de ejemplo: solo conserva los parámetros iniciales. */
+const createEmpty = (): StoredDatabase => ({
+  ...createSeed(),
+  products: [],
+  suppliers: [],
+  requests: [],
+  sales: [],
+  posts: [],
+  campaigns: [],
+  alerts: [],
+  batches: [],
+  providerRequests: [],
+  customers: [],
+  agreements: [],
+  users: [],
+})
+
+/** Con cuentas reales (`real`) se empieza en limpio; en la demostración, con los datos de ejemplo. */
+export const createDatabase = (real = false): Database => completeDatabase(real ? createEmpty() : createSeed())
+export const loadDatabase = (real = false): Database => parseDatabase(read(dbKey(real))) ?? createDatabase(real)
+/** Los usuarios reales viven en el servidor: no se copian al navegador. */
+export const saveDatabase = (db: Database, real = false) =>
+  write(dbKey(real), JSON.stringify(real ? { ...db, users: [] } : db))
 
 /** Última lista de precios leída de la hoja; se usa mientras llega la nueva o si falla la conexión. */
 export const loadPriceList = () => parse<PriceList>(read(PRICE_LIST_KEY))

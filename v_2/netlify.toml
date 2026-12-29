@@ -1,0 +1,12 @@
+# Configuración de Netlify. En el panel de Netlify, el «directorio base» del proyecto debe ser v_2.
+# Las funciones del servidor están en netlify/functions y las tablas en netlify/database/migrations
+# (las ubicaciones por defecto).
+
+[build]
+  command = "pnpm build"
+  publish = "dist"
+
+[functions]
+  # Empaqueta cada función con el código que comparte con la aplicación (reglas de usuarios y
+  # contraseñas) en un solo archivo.
+  node_bundler = "esbuild"

@@ -1,12 +1,14 @@
 import type { SubmitEvent } from 'react'
 import { Button, Card, Field, PageTitle } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { useSession } from '../context/SessionContext'
 import { needCoordinator } from '../services/permissions'
 import { download } from '../utils/files'
 import { formValues } from '../utils/forms'
 
 export function SettingsPage() {
   const { db, save, resetDatabase } = useErp()
+  const { demo } = useSession()
 
   const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -62,23 +64,38 @@ export function SettingsPage() {
         </form>
       </Card>
       <Card title="Estado de la plataforma" className="gap">
-        <p className="callout neutral">
-          Esta versión es un prototipo navegable con registros de ejemplo y almacenamiento local en el navegador.
-          Todavía no dispone de una base de datos compartida, autenticación por colaborador, envíos automáticos ni
-          integraciones reales. No introduzcas datos confidenciales de producción.
-        </p>
+        {demo ? (
+          <p className="callout neutral">
+            Esta versión es un prototipo navegable con registros de ejemplo y almacenamiento local en el navegador.
+            Todavía no dispone de una base de datos compartida, autenticación por colaborador, envíos automáticos ni
+            integraciones reales. No introduzcas datos confidenciales de producción.
+          </p>
+        ) : (
+          <p className="callout neutral">
+            Versión de pruebas. Las cuentas y las contraseñas ya están en el servidor, pero las ventas, los clientes y
+            el resto de los datos todavía se guardan solo en este navegador: no se comparten con otras personas ni
+            están protegidos. Los cobros, las facturas y los envíos siguen siendo simulados.
+          </p>
+        )}
         <div className="actions gap">
           <Button
             icon="download"
             onClick={() =>
-              download('posi-erp-demo-respaldo.json', JSON.stringify(db, null, 2), 'application/json')
+              download(
+                demo ? 'posi-erp-demo-respaldo.json' : 'posi-erp-respaldo.json',
+                // Las cuentas están en el servidor: el respaldo de este navegador no las incluye.
+                JSON.stringify(demo ? db : { ...db, users: [] }, null, 2),
+                'application/json',
+              )
             }
           >
-            Exportar respaldo de demo
+            {demo ? 'Exportar respaldo de demo' : 'Exportar respaldo de este navegador'}
           </Button>
-          <Button variant="danger" onClick={onReset}>
-            Restablecer datos de ejemplo
-          </Button>
+          {demo && (
+            <Button variant="danger" onClick={onReset}>
+              Restablecer datos de ejemplo
+            </Button>
+          )}
         </div>
       </Card>
     </>

@@ -27,7 +27,8 @@ Este documento permite que cualquier agente o persona continúe el desarrollo si
 | A7 | Comprobación de igualdad | Terminada | Persona: aprobada el 2026-12-28. Raul: falta decidir la publicación |
 | B0 | Usuarios y roles de demostración | Hecha, falta que la persona la apruebe en pantalla | Raul: aprobada el 2026-12-28 en `AGENTS.md` |
 | B1–B8 | Mejoras de la demostración | No iniciar | Terminar la Parte A |
-| C | Producción | No iniciar | Diseño de Raul |
+| C1 | Base de datos y acceso real | Construida y probada en el equipo; falta publicarla y probarla en Netlify | Raul: aprobada el 2026-12-29 en `AGENTS.md` |
+| C (resto) | Producción | No iniciar | Diseño de Raul |
 
 Estados posibles: Pendiente, En curso, En revisión, Terminada, Bloqueada (indica el motivo).
 
@@ -407,6 +408,33 @@ No existen en ninguna de las dos versiones. Acordar el orden con la persona.
 7. **Otras conexiones:** WhatsApp, correo, ecommerce, transportistas y CAPTA AI.
 8. **Salida:** pruebas de seguridad, de carga simultánea y de recuperación; capacitación y aceptación.
 
+## C1. Base de datos y acceso real
+
+Autorizada por la excepción «Parte C» de `AGENTS.md` (2026-12-29). Usa la base PostgreSQL de Netlify.
+
+| Paso | Contenido | Estado |
+|---|---|---|
+| 1. Base | Paquetes, `v_2/netlify.toml` y conexión (`v_2/netlify/lib/db.ts`) | Hecho |
+| 2. Tablas | `v_2/netlify/database/migrations`: usuarios, sesiones, historial y una tabla por tipo de dato | Hecho; probadas en la base local |
+| 3. Acceso | Ingreso con cédula y contraseña, primera cuenta, contraseñas temporales y gestión de usuarios en el servidor | Hecho; falta probarlo publicado |
+| 4. Permisos en el servidor | Las reglas de `services/permissions.ts` se comprueban en el servidor para ventas, costos y demás datos | Pendiente |
+| 5. Datos en el servidor | Ventas, clientes, catálogo y el resto dejan el navegador y pasan a las tablas, con aviso de cambios simultáneos | Pendiente |
+| 6. Adjuntos | Archivos en un almacén privado | Pendiente |
+| 7. Salida | Pruebas con los ocho roles, restaurar un respaldo y publicar (Raul) | Pendiente |
+
+**Cómo funciona el acceso**
+
+- El servidor son las funciones de `v_2/netlify/functions` (`/api/session`, `/api/setup`, `/api/login`, `/api/logout`, `/api/password`, `/api/users`, `/api/status`). Reutilizan las reglas de `src/services/users.ts` y `src/utils/credentials.ts`.
+- **Primera cuenta:** mientras no haya usuarios, la aplicación muestra «Crear la primera cuenta». Exige el código que Raul guarda en Netlify como variable `SETUP_CODE` (16 caracteres o más). Nace con el rol Coordinación General y la pantalla no vuelve a aparecer.
+- **Cuentas nuevas:** las crea Coordinación General con una contraseña temporal; la persona debe cambiarla al entrar. No hay registro libre ni recuperación por correo.
+- **Protecciones:** contraseñas cifradas con scrypt, sesión de 12 horas en una cookie que el código no puede leer, bloqueo de 15 minutos tras cinco fallos y registro en `audit_log`.
+- **Sin servidor** (`pnpm dev` en el equipo) la aplicación abre la demostración con «Ver como… (demo)» y los datos de ejemplo. Publicada, siempre exige cuenta. Los datos reales usan otra clave del navegador (`posi-erp-real-v1`) y empiezan vacíos.
+- **Límite actual:** hasta el paso 5, las ventas y los clientes siguen en el navegador de cada persona. La aplicación lo avisa en una barra permanente.
+
+**Para publicar (Raul):** directorio base `v_2` en Netlify; variable `SETUP_CODE`; al publicar, Netlify crea la base y aplica las tablas. Una tabla aplicada no se modifica: se añade otro archivo.
+
+**Pruebas en el equipo:** las tablas se aplican con `pnpm exec netlify database migrations apply`. El plugin de Netlify para `pnpm dev` no funciona en Windows sin el «Modo de desarrollador» (no puede crear enlaces entre carpetas), por eso no está en `vite.config.ts`.
+
 Decisiones pendientes: contratos y accesos de Kushki, Ecuafact y bancos; servicios reales de CAPTA AI; políticas de crédito, anticipos, márgenes y comisiones; reglas tributarias; responsables y permisos definitivos.
 
 La fuente de los requisitos es «POSI ERP - Documento maestro de arquitectura y desarrollo» (28 de diciembre de 2026). No está en el repositorio: pídelo a la persona antes de trabajar en las partes B o C.
@@ -426,4 +454,5 @@ La fuente de los requisitos es «POSI ERP - Documento maestro de arquitectura y 
 | 2026-12-28 | A5 | Reglas de avance reunidas en `services/stages.ts`, aviso en el expediente con lo que falta para avanzar y adjunto opcional en la etapa 8 | `pnpm build` y `pnpm lint`; reglas comprobadas una a una; en pantalla: venta de ejemplo de contado, de vincular la ficha en la etapa 6 al cierre, archivo grande y doble clic; tema claro en escritorio y oscuro en móvil | Nada; aprobada por la persona. Los recorridos completos con anticipo, crédito y convenio quedan para A7 |
 | 2026-12-28 | A6 | Ajustes con solicitud y decisión, pantallas «Anulaciones y notas de crédito», «Devoluciones y reembolsos» y «Metas y comisiones», control financiero en el dashboard, alertas en la bandeja y textos. Las ventas canceladas quedan bloqueadas y los ajustes que cambian el saldo revocan los enlaces pendientes | `pnpm build` y `pnpm lint`; 36 comprobaciones de reglas; en pantalla: reembolso rechazado y confirmado, importe de más, cancelación comercial, doble clic, 43 opciones de menú; tema claro y oscuro, escritorio y móvil | Aprobada por la persona. Notas de crédito y anulaciones: reglas comprobadas, recorrido en pantalla pendiente para A7 |
 | 2026-12-28 | A7 | Comparación con la referencia: los mismos pasos y datos inventados en ambas versiones. No hizo falta cambiar código | `pnpm build` y `pnpm lint`; 43 opciones de menú en el mismo orden; ventas de contado con dos proveedores, anticipo, crédito, convenio y cupo; cambio de cotización; ajustes; totales de 27 pantallas; documentos impresos; respaldo de cada versión sin pérdidas; Excel, búsqueda y tamaños de letra; tema claro, oscuro y móvil. Los pasos se ejecutaron con un guion que pulsa los botones y rellena los formularios | Aprobada por la persona. Publicación: la decide Raul; antes, volver a pedir respaldos |
+| 2026-12-29 | C1 | Paquetes de Netlify, 15 tablas, servidor de acceso (primera cuenta, ingreso, cierre, cambio de contraseña y usuarios), pantallas de ingreso y ficha de usuario con cédula y contraseña temporal. La demostración queda solo para `pnpm dev` | `pnpm build` y `pnpm lint`; tablas aplicadas en la base local y 9 reglas probadas; 45 comprobaciones del servidor contra una base en memoria; en pantalla, con un servidor temporal: primera cuenta, código incorrecto, usuario nuevo, contraseña temporal, cambio obligatorio y cierre de sesión; tema claro, oscuro y móvil | Publicar y probar en Netlify (Raul): no se pudo ejecutar el servidor con la herramienta de Netlify en Windows. Pasos 4 a 7 |
 | 2026-12-28 | B0 | Usuarios de demostración, ocho roles, selector «Ver como… (demo)», menú, botones y guardado según el rol, cada asesor ve solo sus ventas, costos ocultos, autor en los historiales y separación entre quien solicita y quien aprueba | `pnpm build` y `pnpm lint`; 39 comprobaciones de reglas; en pantalla, con un guion: todas las opciones de menú con ocho usuarios, una venta de contado hasta el cierre pasando por Comercial, Compras, Financiero y Bodega, un ajuste, una publicación y un requerimiento; tema claro, oscuro y móvil | Aprobación de la persona. Falta registrar el autor en catálogo, clientes, convenios, campañas y configuración |

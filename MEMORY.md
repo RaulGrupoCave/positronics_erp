@@ -13,7 +13,12 @@ aporte.
 - A7 (comprobación de igualdad) terminada y aprobada el 2026-12-28, sin cambios de código. Las diferencias aceptadas están en la sección A7 del plan.
 - B0 (usuarios y roles de demostración) hecha el 2026-12-28; falta que la persona la apruebe en pantalla.
 
+- C1 (base de datos y acceso real) construida el 2026-12-29: pasos 1 a 3 hechos; falta publicarla y probarla en Netlify. Detalle en la sección C1 del plan.
+
 ## Aprendizajes y errores a evitar
+- La herramienta de Netlify falla si la carpeta está vinculada al proyecto (`v_2/.netlify/state.json`): busca `v_2/v_2`. Sin vincular funciona. Además añade `.netlify` a `v_2/.gitignore` cada vez que se ejecuta: no subir ese cambio sin que Raul lo acepte.
+- En Windows sin «Modo de desarrollador» el plugin de Netlify no puede preparar las funciones (enlaces entre carpetas) y `pnpm dev` se cierra. El servidor se prueba empaquetando las funciones con esbuild y una base en memoria (`@netlify/database-dev`), desde un guion temporal fuera del repositorio.
+- `@netlify/neon` es el paquete antiguo; el vigente es `@netlify/database`, que debe estar instalado para que Netlify cree la base. La conexión lee `NETLIFY_DB_URL`.
 - `main` muestra commits que no están en `dev`, pero son solo fusiones: no hay contenido que traer.
 - Vite no deja abrir dos servidores del proyecto: usa el que ya esté abierto. `http://[::1]:5173` tiene datos separados de `http://localhost:5173`, útil para probar sin tocar los de la persona.
 
@@ -38,6 +43,10 @@ aporte.
 - En el contexto, `db` solo trae las ventas visibles para el usuario y `allData` trae todo: usa `allData` solo para validar (cupos, referencias repetidas).
 - El autor se registra en un único lugar, `signChanges` (`services/audit.ts`). Los registros anteriores muestran «Sin registrar».
 
+- Acceso real (C1): el servidor decide quién es el usuario y la lista de usuarios; `SessionProvider` envuelve a `ErpProvider`. `useSession().demo` distingue la demostración local de las cuentas reales. La cédula solo se envía a Coordinación General.
+- El agente no crea ni conoce contraseñas reales: la primera cuenta se crea en pantalla con el código `SETUP_CODE` que Raul guarda en Netlify.
+
 ## Próximos pasos
 - Raul decide la publicación en `posierp.netlify.app`; antes hay que volver a pedir respaldos.
 - De la Parte B solo está autorizado B0; el orden de B1–B8 se acuerda con la persona.
+- C1: siguen los pasos 4 y 5 (permisos y datos en el servidor). Hasta entonces las ventas y los clientes están en el navegador de cada persona.
