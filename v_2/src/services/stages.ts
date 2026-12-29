@@ -1,9 +1,19 @@
-import { SALE_STAGE, stages } from '../data/constants'
+import { ADJUSTMENT_REJECTED, SALE_STAGE, stages } from '../data/constants'
 import type { Attachment, Database, Sale } from '../types'
 import { stamp } from '../utils/dates'
 import { money, unique } from '../utils/format'
 import { creditAdvanceError, financeGateError } from './finance'
-import { addDoc, addLog, CANCELLED_MESSAGE, hasInvoice, isClosed, pendingAdjustments, saleBalance, saleCustomer } from './sales'
+import {
+  addDoc,
+  addLog,
+  CANCELLED_MESSAGE,
+  hasInvoice,
+  isClosed,
+  pendingAdjustments,
+  renewDoc,
+  saleBalance,
+  saleCustomer,
+} from './sales'
 
 interface StageFileRule {
   label: string
@@ -85,7 +95,8 @@ function addStageDocuments(sale: Sale) {
       addDoc(sale, 'Cotización')
       break
     case SALE_STAGE.order:
-      addDoc(sale, 'Orden de compra')
+      // Si la cotización cambió, la venta vuelve a pasar por aquí y la orden debe reflejarlo.
+      renewDoc(sale, 'Orden de compra')
       break
     case SALE_STAGE.supplierOrders: {
       const suppliers = unique(sale.lines.map((l) => l.supplier))
@@ -115,4 +126,30 @@ export function advanceSale(sale: Sale, { note, credit }: AdvanceValues, attachm
   sale.stage++
   addStageDocuments(sale)
   addLog(sale, `Etapa ${stages[sale.stage]} · ${note}`)
+}
+
+/** Etapas que se completan solas y el motivo que queda en el historial. */
+export const autoStages: Record<number, { when: string; note: string } | undefined> = {
+  [SALE_STAGE.quote]: {
+    when: 'el cliente acepte la cotización',
+    note: 'el cliente aceptó la cotización',
+  },
+  [SALE_STAGE.purchaseCheck]: {
+    when: 'estén la aceptación del cliente, la validación de Compras y la aprobación financiera',
+    note: 'están la aceptación del cliente, la validación de Compras y la aprobación financiera',
+  },
+  [SALE_STAGE.saleInvoice]: {
+    when: 'estén el comprobante y el cobro que exige la forma de pago',
+    note: 'están el comprobante y el cobro que exige la forma de pago',
+  },
+}
+
+/**
+ * Completa la etapa si es automática y no le falta nada. Se llama después de registrar un hecho en la venta.
+ * Con un ajuste solicitado o confirmado decide una persona: una factura anulada, por ejemplo, deja el saldo en cero.
+ */
+export function autoAdvance(db: Database, sale: Sale) {
+  const rule = autoStages[sale.stage]
+  if (!rule || sale.adjustments.some((a) => a.status !== ADJUSTMENT_REJECTED) || stageBlock(db, sale)) return
+  advanceSale(sale, { note: `Avance automático: ${rule.note}.`, hasFiles: false, credit: false }, [])
 }

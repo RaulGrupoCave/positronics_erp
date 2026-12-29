@@ -22,7 +22,7 @@ import { SALE_STAGE, stageRoles, stages } from '../data/constants'
 import { ROLE } from '../data/users'
 import { quoteFromSale, quoteMailto, quoteMessage, reviseError } from '../services/quotes'
 import { addLog, isActive, saleCustomer } from '../services/sales'
-import { advanceError, advanceSale, stageBlock, stageFiles } from '../services/stages'
+import { advanceError, advanceSale, autoAdvance, autoStages, stageBlock, stageFiles } from '../services/stages'
 import { canSeeDoc, canSeePrices, need, needSale, needStage, type Guard } from '../services/permissions'
 import type { Sale, SaleDoc } from '../types'
 import { dateLabel, dateTimeLabel, iso } from '../utils/dates'
@@ -198,7 +198,9 @@ function AdvanceForm({ sale }: { sale: Sale }) {
         if (!target) conflict = 'La operación ya no existe.'
         else if (target.stage !== sale.stage) conflict = 'La operación ya cambió de etapa.'
         else conflict = advanceError(draft, target, values)
-        if (target && !conflict) advanceSale(target, values, attachments)
+        if (!target || conflict) return
+        advanceSale(target, values, attachments)
+        autoAdvance(draft, target)
       }, 'Etapa completada.')
       if (conflict) notify(conflict)
       openOverlay({ type: 'sale-detail', id: sale.id })
@@ -265,6 +267,7 @@ export function SaleDetailPanel({ id }: { id: string }) {
   if (!sale) return null
   const customer = saleCustomer(db, sale)
   const active = isActive(sale)
+  const autoStage = autoStages[sale.stage]
   const showPrices = canSeePrices(user)
   const docs = sale.docs.filter((doc) => canSeeDoc(user, doc))
   // El historial de cobros y ajustes menciona importes.
@@ -337,6 +340,7 @@ export function SaleDetailPanel({ id }: { id: string }) {
           ) : (
             <p className="callout neutral">Esta etapa la completa {stageRoles[sale.stage]}.</p>
           )}
+          {autoStage && <p className="smallnote">Esta etapa se completa sola cuando {autoStage.when}.</p>}
         </PanelSection>
       ) : (
         <PanelSection>

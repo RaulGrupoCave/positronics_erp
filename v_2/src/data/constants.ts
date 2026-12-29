@@ -55,7 +55,8 @@ export const RETURN_TYPES: string[] = [ADJUSTMENT_TYPE.productReturn, ADJUSTMENT
 
 export const ADJUSTMENT_REQUESTED = 'Solicitado'
 export const ADJUSTMENT_CONFIRMED = 'Confirmado (demo)'
-export const adjustmentDecisions = [ADJUSTMENT_CONFIRMED, 'Rechazado']
+export const ADJUSTMENT_REJECTED = 'Rechazado'
+export const adjustmentDecisions = [ADJUSTMENT_CONFIRMED, ADJUSTMENT_REJECTED]
 
 export const AGREEMENT_ACTIVE = 'Activo'
 export const agreementTypes = ['Compra institucional', 'Beneficio colaboradores', 'Descuento de nómina']

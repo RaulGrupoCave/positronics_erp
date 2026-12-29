@@ -4,6 +4,7 @@ import { useErp } from '../context/ErpContext'
 import { ROLE } from '../data/users'
 import { needSale } from '../services/permissions'
 import { decideQuote, decisionError, quoteDecisions } from '../services/quotes'
+import { autoAdvance } from '../services/stages'
 import { dateLabel } from '../utils/dates'
 import { money, num } from '../utils/format'
 import { formValues } from '../utils/forms'
@@ -29,7 +30,9 @@ export function QuotePreviewPanel({ id }: { id: string }) {
     }
     save(needSale(id, ROLE.sales), (draft) => {
       const target = draft.sales.find((s) => s.id === id)
-      if (target) decideQuote(target, values.decision, evidence)
+      if (!target) return
+      decideQuote(target, values.decision, evidence)
+      autoAdvance(draft, target)
     }, 'Respuesta de prueba registrada.')
     openOverlay({ type: 'sale-detail', id })
   }
