@@ -1,4 +1,4 @@
-import { ADJUSTMENT_REJECTED, SALE_STAGE, stages } from '../data/constants'
+import { ADJUSTMENT_REJECTED, SALE_STAGE, stages, VISIT_ACTIVITIES } from '../data/constants'
 import type { Attachment, Database, Sale } from '../types'
 import { stamp } from '../utils/dates'
 import { money, unique } from '../utils/format'
@@ -128,8 +128,20 @@ export function advanceSale(sale: Sale, { note, credit }: AdvanceValues, attachm
   addLog(sale, `Etapa ${stages[sale.stage]} · ${note}`)
 }
 
+interface AutoStage {
+  when: string
+  note: string
+  /** Hecho que debe existir cuando `stageBlock` no lo exige para el avance manual. */
+  ready?: (sale: Sale) => boolean
+}
+
 /** Etapas que se completan solas y el motivo que queda en el historial. */
-export const autoStages: Record<number, { when: string; note: string } | undefined> = {
+export const autoStages: Record<number, AutoStage | undefined> = {
+  [SALE_STAGE.prospect]: {
+    when: 'se registre una visita o reunión en «Comunicaciones»',
+    note: 'se registró una visita o reunión',
+    ready: (sale) => !!sale.activities?.some((a) => VISIT_ACTIVITIES.includes(a.type)),
+  },
   [SALE_STAGE.quote]: {
     when: 'el cliente acepte la cotización',
     note: 'el cliente aceptó la cotización',
@@ -150,6 +162,7 @@ export const autoStages: Record<number, { when: string; note: string } | undefin
  */
 export function autoAdvance(db: Database, sale: Sale) {
   const rule = autoStages[sale.stage]
-  if (!rule || sale.adjustments.some((a) => a.status !== ADJUSTMENT_REJECTED) || stageBlock(db, sale)) return
+  if (!rule || rule.ready?.(sale) === false) return
+  if (sale.adjustments.some((a) => a.status !== ADJUSTMENT_REJECTED) || stageBlock(db, sale)) return
   advanceSale(sale, { note: `Avance automático: ${rule.note}.`, hasFiles: false, credit: false }, [])
 }

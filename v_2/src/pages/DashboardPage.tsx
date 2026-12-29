@@ -3,12 +3,13 @@ import { ReqSummary } from '../components/shared/ReqSummary'
 import { TeamTable } from '../components/shared/TeamTable'
 import { Bar, Card, Flag, Metric, MiniStats, PageTitle, RowLine } from '../components/ui'
 import { useErp } from '../context/ErpContext'
-import { channels, SALE_STAGE } from '../data/constants'
+import { channels, SALE_STAGE, STALLED_DAYS } from '../data/constants'
 import { ROLE } from '../data/users'
 import { canSeeCosts, canSeePrices, hasRole } from '../services/permissions'
 import { isStale, margin } from '../services/catalog'
 import { customerError } from '../services/customers'
 import { hasPendingCost } from '../services/quotes'
+import { ALERT_KIND, saleAlerts } from '../services/saleAlerts'
 import { reqStats } from '../services/requirements'
 import {
   confirmedSales,
@@ -26,7 +27,7 @@ import { money, num, sum } from '../utils/format'
 const channelTones = [undefined, 'gray', 'light', undefined] as const
 
 export function DashboardPage() {
-  const { db, user, canView } = useErp()
+  const { db, allData, user, canView } = useErp()
   const showSales = canSeePrices(user) && hasRole(user, ROLE.sales, ROLE.purchases, ROLE.finance)
   const showCosts = canSeeCosts(user)
   const sales = confirmedSales(db.sales)
@@ -42,6 +43,8 @@ export function DashboardPage() {
   const attributed = sum(db.campaigns, (c) => c.sales)
   const requirements = reqStats(db.requests.filter((r) => concernsUser(user, r)))
   const alerts = db.alerts.filter((a) => !a.read)
+  const salesNotices = saleAlerts(allData, user)
+  const noticeCount = (kind: string) => salesNotices.filter((a) => a.kind === kind).length
 
   return (
     <>
@@ -174,6 +177,21 @@ export function DashboardPage() {
           <RowLine label="Requerimientos por aprobar">
             <Flag color="yellow">{requirements.approval} pendientes</Flag>
           </RowLine>
+          {hasRole(user, ROLE.sales) && (
+            <>
+              <RowLine label="Cotizaciones por vencer o sin vigencia">
+                <Flag color="yellow">{noticeCount(ALERT_KIND.quote)} cotizaciones</Flag>
+              </RowLine>
+              <RowLine label="Posibles ventas duplicadas">
+                <Flag color="red">{noticeCount(ALERT_KIND.duplicate)} operaciones</Flag>
+              </RowLine>
+            </>
+          )}
+          {hasRole(user, ROLE.sales, ROLE.purchases, ROLE.warehouse, ROLE.finance) && (
+            <RowLine label={`Ventas detenidas ${STALLED_DAYS} días o más`}>
+              <Flag color="yellow">{noticeCount(ALERT_KIND.stalled)} operaciones</Flag>
+            </RowLine>
+          )}
           {showCosts && (
             <RowLine label="Productos con margen bajo">
               <Flag color="yellow">

@@ -106,6 +106,17 @@ export const SALE_STAGE = {
   closed: 13,
 } as const
 
+/** Días sin movimientos a partir de los que una venta se considera detenida. */
+export const STALLED_DAYS = 7
+/** Días de vigencia que recibe cada versión de una cotización al guardarla. */
+export const QUOTE_VALID_DAYS = 14
+/** Días de antelación con los que se avisa de una cotización por vencer. */
+export const QUOTE_WARNING_DAYS = 3
+
+/** Actividades que completan la prospección. */
+export const VISIT_ACTIVITIES = ['Visita', 'Reunión']
+export const activityTypes = ['Comentario', 'Llamada', ...VISIT_ACTIVITIES, 'Seguimiento', 'Posventa']
+
 export const reqStages = [
   'Solicitud',
   'Aprobación',

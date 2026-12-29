@@ -18,13 +18,14 @@ import {
   Timeline,
 } from '../components/ui'
 import { useErp } from '../context/ErpContext'
-import { SALE_STAGE, stageRoles, stages } from '../data/constants'
+import { activityTypes, SALE_STAGE, stageRoles, stages } from '../data/constants'
 import { ROLE } from '../data/users'
 import { quoteFromSale, quoteMailto, quoteMessage, reviseError } from '../services/quotes'
+import { alertsOf } from '../services/saleAlerts'
 import { addLog, isActive, saleCustomer } from '../services/sales'
 import { advanceError, advanceSale, autoAdvance, autoStages, stageBlock, stageFiles } from '../services/stages'
 import { canSeeDoc, canSeePrices, need, needSale, needStage, type Guard } from '../services/permissions'
-import type { Sale, SaleDoc } from '../types'
+import type { Database, Sale, SaleDoc } from '../types'
 import { dateLabel, dateTimeLabel, iso } from '../utils/dates'
 import { readAttachments, tooLarge } from '../utils/files'
 import { money } from '../utils/format'
@@ -33,10 +34,10 @@ import { whatsappLink } from '../utils/whatsapp'
 
 function useUpdateSale(id: string) {
   const { save, openOverlay } = useErp()
-  return (guard: Guard, mutate: (sale: Sale) => void, message: string) => {
+  return (guard: Guard, mutate: (sale: Sale, draft: Database) => void, message: string) => {
     save(guard, (draft) => {
       const sale = draft.sales.find((s) => s.id === id)
-      if (sale) mutate(sale)
+      if (sale) mutate(sale, draft)
     }, message)
     openOverlay({ type: 'sale-detail', id })
   }
@@ -240,9 +241,10 @@ function ActivityForm({ sale }: { sale: Sale }) {
     const { activity, nextDate, note } = formValues(e.currentTarget)
     const text = note.trim()
     if (!text) return
-    update(needSale(sale.id), (s) => {
+    update(needSale(sale.id), (s, draft) => {
       s.activities = [...(s.activities ?? []), { type: activity, at: iso(), next: nextDate, note: text }]
       addLog(s, `${activity} · ${text}${nextDate ? ` · Próxima acción ${dateLabel(nextDate)}` : ''}`)
+      autoAdvance(draft, s)
     }, 'Actividad comercial registrada.')
   }
   return (
@@ -250,7 +252,7 @@ function ActivityForm({ sale }: { sale: Sale }) {
       <SelectField
         label="Tipo de actividad"
         name="activity"
-        options={['Comentario', 'Llamada', 'Visita', 'Reunión', 'Seguimiento', 'Posventa']}
+        options={activityTypes}
       />
       <Field label="Próxima acción (opcional)" name="nextDate" type="date" />
       <TextAreaField label="Resultado / comentario" name="note" />
@@ -262,7 +264,7 @@ function ActivityForm({ sale }: { sale: Sale }) {
 }
 
 export function SaleDetailPanel({ id }: { id: string }) {
-  const { db, user, can } = useErp()
+  const { db, allData, user, can } = useErp()
   const sale = db.sales.find((s) => s.id === id)
   if (!sale) return null
   const customer = saleCustomer(db, sale)
@@ -275,6 +277,11 @@ export function SaleDetailPanel({ id }: { id: string }) {
 
   return (
     <Panel title={sale.client} subtitle={`${sale.id} · ${sale.channel} · ${sale.owner}`}>
+      {alertsOf(allData, user, sale).map((alert) => (
+        <p key={alert.kind} className="callout">
+          <strong>{alert.kind}:</strong> {alert.message}
+        </p>
+      ))}
       <Stepper steps={stages} current={sale.stage} />
       <div className="detail-grid">
         <KeyValue

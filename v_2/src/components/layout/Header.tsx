@@ -6,7 +6,7 @@ import { initials } from '../../utils/format'
 import { Icon } from '../ui'
 
 export function Header() {
-  const { db, user, view, theme, toggleTheme, navigate, sidebarOpen, setSidebarOpen } = useErp()
+  const { allData, user, view, theme, toggleTheme, navigate, sidebarOpen, setSidebarOpen } = useErp()
   const isDark = theme === 'dark'
   const themeLabel = isDark ? 'Modo claro' : 'Modo oscuro'
 
@@ -44,7 +44,7 @@ export function Header() {
           onClick={() => navigate('inbox')}
         >
           <Icon name="bell" />
-          {notificationCount(db, user) > 0 && <span className="count-dot" />}
+          {notificationCount(allData, user) > 0 && <span className="count-dot" />}
         </button>
         <div className="avatar" title={`${user.name} · ${user.role}`}>
           {initials(user.name)}

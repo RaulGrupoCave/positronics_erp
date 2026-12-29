@@ -5,9 +5,9 @@ import { initials } from '../../utils/format'
 import { Icon } from '../ui'
 
 function NavButton({ item }: { item: NavItem }) {
-  const { db, user, view, navigate, openOverlay, setSidebarOpen } = useErp()
+  const { allData, user, view, navigate, openOverlay, setSidebarOpen } = useErp()
   const isActive = view === item.id
-  const count = item.id === 'inbox' ? notificationCount(db, user) : 0
+  const count = item.id === 'inbox' ? notificationCount(allData, user) : 0
 
   const onClick = () => {
     if (item.id === 'requestNew') {
