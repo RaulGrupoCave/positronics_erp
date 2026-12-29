@@ -10,7 +10,7 @@ import { db } from '../lib/db.ts'
 import { handle, HttpError, json, readBody, text } from '../lib/http.ts'
 import { hashPassword, sameSecret } from '../lib/passwords.ts'
 
-const MIN_CODE = 16
+const MIN_CODE = 8
 
 /**
  * Crea la primera cuenta, con el rol Coordinación General. Solo funciona mientras no exista
