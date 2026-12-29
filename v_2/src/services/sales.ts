@@ -123,3 +123,11 @@ export function addDoc(sale: Sale, name: string, type = 'Automático', extra: Pa
   if (automatic && sale.docs.some((d) => d.name === name)) return
   sale.docs.push({ name, type, ...(automatic && { snapshot: snapshotOf(sale) }), ...extra })
 }
+
+/** Genera de nuevo un documento automático con los datos vigentes y sustituye al anterior. */
+export function renewDoc(sale: Sale, name: string) {
+  const docs = sale.docs ?? []
+  sale.docs = docs.filter((d) => d.type !== 'Automático' || d.name !== name)
+  if (sale.docs.length < docs.length) addLog(sale, `${name} actualizada con los datos vigentes de la venta.`)
+  addDoc(sale, name)
+}

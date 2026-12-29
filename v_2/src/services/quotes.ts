@@ -1,4 +1,4 @@
-import { SALE_STAGE } from '../data/constants'
+import { QUOTE_VALID_DAYS, SALE_STAGE } from '../data/constants'
 import type { Customer, QuoteDraft, QuoteTotals, QuoteVersion, Sale, SaleLine } from '../types'
 import { iso, stamp } from '../utils/dates'
 import { money, round, sum } from '../utils/format'
@@ -89,7 +89,10 @@ export function addQuoteVersion(sale: Sale, customer: Customer, draft: QuoteDraf
     lines: structuredClone(draft.lines),
     totals: { ...totals },
   })
-  sale.finance = { ...sale.finance, status: 'Pendiente', accepted: false, supply: false }
+  // Cada versión renueva la vigencia; una fecha posterior puesta a mano se respeta.
+  const until = iso(QUOTE_VALID_DAYS)
+  const validUntil = (sale.finance.validUntil ?? '') > until ? sale.finance.validUntil : until
+  sale.finance = { ...sale.finance, status: 'Pendiente', accepted: false, supply: false, validUntil }
   revokePendingLinks(sale)
   addDoc(sale, `Cotización v${number}`, 'Automático', { version: number })
   addLog(sale, `Cotización v${number} guardada. Requiere nueva aceptación y validación.`)

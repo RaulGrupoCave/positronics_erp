@@ -7,6 +7,7 @@ import { ROLE } from '../data/users'
 import { need, needFinanceChange, statusAfterChange } from '../services/permissions'
 import { applyFinance, financeError, isAgreementValid } from '../services/finance'
 import { saleCustomer } from '../services/sales'
+import { autoAdvance } from '../services/stages'
 import type { Finance } from '../types'
 import { round } from '../utils/format'
 import { formValues } from '../utils/forms'
@@ -55,7 +56,9 @@ export function FinanceFormPanel({ saleId }: { saleId: string }) {
     }
     save(needFinanceChange(saleId, next), (draft) => {
       const target = draft.sales.find((s) => s.id === saleId)
-      if (target) applyFinance(target, next, saleCustomer(draft, target))
+      if (!target) return
+      applyFinance(target, next, saleCustomer(draft, target))
+      autoAdvance(draft, target)
     }, 'Condiciones guardadas.')
     openOverlay({ type: 'sale-detail', id: saleId })
   }

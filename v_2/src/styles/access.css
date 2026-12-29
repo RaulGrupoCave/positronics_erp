@@ -65,3 +65,94 @@ html[data-theme="dark"] .view-as select {
 .grid:empty {
   display: none;
 }
+
+/* Barra de la sesión: quién ingresó, cambio de contraseña y salida. */
+.session-bar .link {
+  padding: 2px 0;
+  font-weight: 650;
+  color: inherit;
+  text-decoration: underline;
+  background: transparent;
+  border: 0;
+}
+
+/* Pantallas previas a la aplicación: ingreso, primera cuenta y cambio de contraseña. */
+.access {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px 16px;
+  background: var(--bg);
+}
+
+.access-card {
+  width: min(460px, 100%);
+  padding: 30px 28px;
+  color: var(--ink);
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.access-brand {
+  display: inline-block;
+  margin: 0 0 18px;
+  padding: 4px 10px;
+  font-size: var(--text-sm);
+  font-weight: 750;
+  letter-spacing: .04em;
+  color: #25282e;
+  background: var(--yellow);
+  border-radius: 6px;
+}
+
+.access-card h1 {
+  margin: 0;
+  font-size: var(--title-5);
+}
+
+.access-sub {
+  margin: 6px 0 20px;
+  font-size: var(--text-base);
+  color: var(--muted);
+}
+
+.access-fields {
+  display: grid;
+  gap: 14px;
+}
+
+.access-card .actions .btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.access-card .link {
+  padding: 0;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: underline;
+  background: transparent;
+  border: 0;
+}
+
+html[data-theme="dark"] .access {
+  background: #1f2125;
+}
+
+html[data-theme="dark"] .access-card {
+  color: #eceef1;
+  background: #2d2f34;
+  border-color: #3c3f46;
+}
+
+html[data-theme="dark"] .access-sub {
+  color: #a9afb8;
+}
+
+@media (max-width: 760px) {
+  .access-card {
+    padding: 24px 18px;
+  }
+}

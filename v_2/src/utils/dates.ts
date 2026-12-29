@@ -1,10 +1,14 @@
 const DAY_MS = 86400000
 
+/** Día local de un momento, en formato YYYY-MM-DD. */
+export const dayOf = (d: Date) =>
+  [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
+
 /** Fecha local en formato YYYY-MM-DD, con desplazamiento opcional en días. */
 export function iso(offset = 0): string {
   const d = new Date()
   d.setDate(d.getDate() + offset)
-  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
+  return dayOf(d)
 }
 
 export const stamp = () => new Date().toISOString()

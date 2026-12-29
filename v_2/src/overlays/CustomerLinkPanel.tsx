@@ -6,6 +6,7 @@ import { ROLE } from '../data/users'
 import { needSale } from '../services/permissions'
 import { completeCustomers, prefillFrom } from '../services/customers'
 import { addLog, canChangeCustomer, setCustomer } from '../services/sales'
+import { autoAdvance } from '../services/stages'
 import { formValues } from '../utils/forms'
 
 export function CustomerLinkPanel({ saleId }: { saleId: string }) {
@@ -30,6 +31,8 @@ export function CustomerLinkPanel({ saleId }: { saleId: string }) {
       if (!target) return
       setCustomer(target, customer)
       addLog(target, 'Ficha de cliente vinculada.')
+      // La ficha puede ser lo único que faltaba para completar la etapa.
+      autoAdvance(draft, target)
     }, 'Cliente vinculado.')
     openOverlay({ type: 'sale-detail', id: saleId })
   }

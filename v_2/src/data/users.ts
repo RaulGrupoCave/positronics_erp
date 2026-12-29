@@ -35,11 +35,20 @@ export const permissionMatrix = [
   [ROLE.technology, 'Sus requerimientos', '—', 'Ventas, costos y márgenes'],
 ]
 
-export const USER_ACTIVE = 'Activo (demo)'
-export const USER_INACTIVE = 'Inactivo (demo)'
-export const userStatuses = [USER_ACTIVE, USER_INACTIVE]
+/** Estados de la ficha, en este orden: activo e inactivo. En la demostración llevan su marca. */
+export const userStatuses = (demo: boolean) => (demo ? ['Activo (demo)', 'Inactivo (demo)'] : ['Activo', 'Inactivo'])
 
-/** Usuarios de ejemplo con correos inventados. Se añaden a los datos guardados que no los tienen. */
+/** Cédula inventada pero con formato válido, para las fichas de ejemplo. */
+export function demoNationalId(index: number): string {
+  const body = `17${String(index).padStart(7, '0')}`
+  const total = [...body].reduce((acc, char, i) => {
+    const doubled = i % 2 === 0 ? Number(char) * 2 : Number(char)
+    return acc + (doubled > 9 ? doubled - 9 : doubled)
+  }, 0)
+  return `${body}${(10 - (total % 10)) % 10}`
+}
+
+/** Usuarios de ejemplo con cédulas y correos inventados. Se añaden a los datos guardados que no los tienen. */
 export const demoUsers = (): User[] =>
   [
     ['Carla', 'carla', 'Comercial', 'Comercial', 'Asesora corporativa'],
@@ -64,6 +73,7 @@ export const demoUsers = (): User[] =>
     ['Gerente Tecnología', 'gerencia.tecnologia', 'Tecnología', 'Gerente', 'Gerencia'],
   ].map(([name, mailbox, department, role, position], i) => ({
     id: `USR-${String(i + 1).padStart(3, '0')}`,
+    nationalId: demoNationalId(i + 1),
     name,
     email: `${mailbox}@posi.example`,
     department,

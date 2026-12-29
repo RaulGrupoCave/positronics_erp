@@ -65,6 +65,11 @@
   border: 1px solid #f0e0a5;
 }
 
+.callout + .callout,
+.callout + .stepper {
+  margin-top: 12px;
+}
+
 .callout.neutral {
   background: #f5f6f8;
   border-color: #e2e5e9;

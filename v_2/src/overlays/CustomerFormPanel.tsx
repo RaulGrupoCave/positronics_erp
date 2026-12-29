@@ -8,6 +8,7 @@ import { customerError, customerFrom, isDuplicate } from '../services/customers'
 import { addLog, canChangeCustomer, setCustomer } from '../services/sales'
 import { salesReps } from '../services/users'
 import type { Address, CustomerPrefill, CustomerReturn } from '../types'
+import { autoAdvance } from '../services/stages'
 import { formValues } from '../utils/forms'
 
 function AddressFields({ prefix, address }: { prefix: string; address?: Address }) {
@@ -65,6 +66,8 @@ export function CustomerFormPanel({ id, prefill, back }: CustomerFormPanelProps)
       if (!target) return
       setCustomer(target, next)
       addLog(target, 'Ficha de cliente vinculada.')
+      // La ficha puede ser lo único que faltaba para completar la etapa.
+      autoAdvance(draft, target)
     }, 'Ficha completa guardada.')
 
     if (back?.to === 'quote') {

@@ -6,6 +6,7 @@ import { ROLE } from '../data/users'
 import { needSale } from '../services/permissions'
 import { addPayment, paymentError } from '../services/payments'
 import { saleBalance } from '../services/sales'
+import { autoAdvance } from '../services/stages'
 import { iso } from '../utils/dates'
 import { money, round } from '../utils/format'
 import { formValues } from '../utils/forms'
@@ -27,7 +28,9 @@ export function PaymentFormPanel({ saleId }: { saleId: string }) {
     }
     save(needSale(saleId, ROLE.finance), (draft) => {
       const target = draft.sales.find((s) => s.id === saleId)
-      if (target) addPayment(target, payment)
+      if (!target) return
+      addPayment(target, payment)
+      autoAdvance(draft, target)
     }, 'Cobro de prueba registrado.')
     openOverlay({ type: 'sale-detail', id: saleId })
   }

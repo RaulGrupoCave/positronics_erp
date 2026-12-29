@@ -146,3 +146,28 @@ La aplicación está en `v_2` (React, TypeScript y Vite).
 - Escribe los textos visibles en español.
 - Comprueba los cambios visuales en tema claro, tema oscuro y móvil.
 - Pide confirmación antes de cambiar `services/`, `context/` o `types/`: afectan a toda la aplicación y a los datos ya guardados.
+
+## Excepción: Parte C — base de datos y acceso real
+
+Aprobada por Raul el 2026-12-29. Permite construir la base de datos central y el inicio de sesión real descritos en la Parte C de `PLAN.md`. Todo lo que no figure aquí sigue prohibido como en el resto de este archivo.
+
+### Qué se permite
+
+- **Paquetes.** Instalar solo estos, desde `v_2`, con `pnpm add`: `@netlify/database`, `postgres` y `@netlify/functions`; y como dependencias de desarrollo, `@netlify/vite-plugin` y `netlify-cli`. Incluye los cambios resultantes en `package.json` y `pnpm-lock.yaml`. `netlify-cli` se usa solo para aplicar las tablas en la base local del equipo, nunca para publicar ni para iniciar sesión en Netlify. `postgres` se instala en su versión 3 (`pnpm add postgres@^3.4.5`), que es la que pide `@netlify/database`. Se permite ejecutar `pnpm approve-builds` solo para `esbuild` y `netlify-cli`, incluido el cambio resultante en `pnpm-workspace.yaml`. Si hay algún error, no intentes arreglarlo: avisa.
+- **Archivos fuera de `v_2/src/`.** Crear y modificar `v_2/netlify.toml` y la carpeta `v_2/netlify/` (funciones del servidor y archivos SQL), y añadir el plugin de Netlify a `v_2/vite.config.ts`. Ningún otro archivo de configuración.
+- **Conexión.** La aplicación puede conectarse a su propia base PostgreSQL de Netlify, siempre a través de las funciones del servidor. El navegador nunca se conecta directamente a la base.
+- **Base de datos.** Crear y modificar tablas mediante archivos SQL guardados en `v_2/netlify/`, y ejecutarlos solo contra la base de pruebas. Los cambios en la base definitiva los aplica Raul.
+- **Inicio de sesión.** Crear el acceso real con número de cédula y contraseña, que sustituye al selector «Ver como… (demo)». Las cuentas las crea Coordinación General; no hay registro libre. Los permisos por rol se comprueban en el servidor.
+- **Código común.** Cambiar `services/`, `context/` y `types/` en lo necesario, y registrar el avance de la Parte C en `PLAN.md` y `MEMORY.md`.
+- **Datos reales.** La base puede contener datos reales de empleados y clientes. Se arranca sin ventas, clientes ni requerimientos de ejemplo.
+
+### Qué sigue prohibido
+
+- Escribir en el código, los commits o el chat la dirección de la base, contraseñas, claves o tokens. Las claves se guardan como variables de entorno en Netlify y las configura Raul. El agente puede usar el nombre de una variable, nunca su valor, y no abre archivos `.env`.
+- Poner claves en variables que empiecen por `VITE_`: esas llegan al navegador.
+- Guardar contraseñas sin cifrar, mostrarlas o registrarlas en historiales. El agente no crea ni conoce contraseñas de personas reales: la primera cuenta de Coordinación General la activa Raul.
+- Copiar datos reales al repositorio: ni en `v_2/src/`, ni en `v_2/public/`, ni en los archivos SQL, ni como ejemplos o capturas.
+- Borrar tablas o datos de la base sin explicar qué contienen y recibir la confirmación de Raul.
+- Enviar al navegador datos que el rol del usuario no puede ver, como costos y márgenes.
+- Publicar o desplegar la aplicación: lo hace Raul.
+- Conectar pagos, facturación electrónica u otros servicios externos. Los cobros y las facturas siguen siendo simulados y conservan sus avisos «(demo)».

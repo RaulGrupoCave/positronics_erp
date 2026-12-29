@@ -14,6 +14,7 @@ import { FinanceFormPanel } from './FinanceFormPanel'
 import { ImportModal } from './ImportModal'
 import { InvoiceFormPanel } from './InvoiceFormPanel'
 import { PaymentFormPanel } from './PaymentFormPanel'
+import { PasswordPanel } from './PasswordPanel'
 import { PaymentLinkPanel } from './PaymentLinkPanel'
 import { PostDetailPanel } from './PostDetailPanel'
 import { PostNewPanel } from './PostNewPanel'
@@ -80,6 +81,8 @@ function renderOverlay(overlay: Overlay) {
       return <CampaignPanel index={overlay.index} />
     case 'user-form':
       return <UserFormPanel id={overlay.id} />
+    case 'password-form':
+      return <PasswordPanel />
   }
 }
 

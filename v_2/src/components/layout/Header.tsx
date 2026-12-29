@@ -1,4 +1,5 @@
 import { useErp } from '../../context/ErpContext'
+import { useSession } from '../../context/SessionContext'
 import { viewTitle } from '../../data/navigation'
 import { notificationCount } from '../../services/workload'
 import { todayLong } from '../../utils/dates'
@@ -6,7 +7,8 @@ import { initials } from '../../utils/format'
 import { Icon } from '../ui'
 
 export function Header() {
-  const { db, user, view, theme, toggleTheme, navigate, sidebarOpen, setSidebarOpen } = useErp()
+  const { allData, user, view, theme, toggleTheme, navigate, sidebarOpen, setSidebarOpen } = useErp()
+  const { demo } = useSession()
   const isDark = theme === 'dark'
   const themeLabel = isDark ? 'Modo claro' : 'Modo oscuro'
 
@@ -26,7 +28,9 @@ export function Header() {
       </div>
       <div className="head-actions">
         <span className="date">{todayLong()}</span>
-        <span className="demo">Datos de demostración · almacenamiento local</span>
+        <span className="demo">
+          {demo ? 'Datos de demostración · almacenamiento local' : 'Versión de pruebas · datos en este navegador'}
+        </span>
         <button
           type="button"
           className="theme-toggle"
@@ -44,7 +48,7 @@ export function Header() {
           onClick={() => navigate('inbox')}
         >
           <Icon name="bell" />
-          {notificationCount(db, user) > 0 && <span className="count-dot" />}
+          {notificationCount(allData, user) > 0 && <span className="count-dot" />}
         </button>
         <div className="avatar" title={`${user.name} · ${user.role}`}>
           {initials(user.name)}

@@ -6,6 +6,7 @@ import { ROLE } from '../data/users'
 import { needSale } from '../services/permissions'
 import { invoiceBlock, invoiceError, registerInvoice } from '../services/payments'
 import { hasInvoice, INVOICE_ATTACHED, INVOICE_REQUESTED, saleCustomer } from '../services/sales'
+import { autoAdvance } from '../services/stages'
 import { dateTimeLabel } from '../utils/dates'
 import { readAttachments, tooLarge } from '../utils/files'
 import { money } from '../utils/format'
@@ -42,7 +43,9 @@ export function InvoiceFormPanel({ saleId }: { saleId: string }) {
       save(needSale(saleId, ROLE.finance), (draft) => {
         const target = draft.sales.find((s) => s.id === saleId)
         conflict = target ? invoiceError(draft, target, values, file?.name) : 'La operación ya no existe.'
-        if (target && !conflict) registerInvoice(draft, target, values, file)
+        if (!target || conflict) return
+        registerInvoice(draft, target, values, file)
+        autoAdvance(draft, target)
       }, 'Registro de facturación guardado.')
       if (conflict) notify(conflict)
       openOverlay({ type: 'sale-detail', id: saleId })
