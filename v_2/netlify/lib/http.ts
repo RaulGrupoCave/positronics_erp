@@ -24,11 +24,11 @@ function checkOrigin(req: Request) {
     throw new HttpError(403, 'Petición no permitida.')
 }
 
-export async function readBody(req: Request): Promise<Record<string, unknown>> {
+export async function readBody(req: Request, maxLength = MAX_BODY): Promise<Record<string, unknown>> {
   checkOrigin(req)
   if (!req.headers.get('content-type')?.includes('application/json')) throw new HttpError(415, 'Formato no admitido.')
   const text = await req.text()
-  if (text.length > MAX_BODY) throw new HttpError(413, 'La petición es demasiado grande.')
+  if (text.length > maxLength) throw new HttpError(413, 'La petición es demasiado grande.')
   try {
     const body: unknown = JSON.parse(text)
     if (body && typeof body === 'object' && !Array.isArray(body)) return body as Record<string, unknown>

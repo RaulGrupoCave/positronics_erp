@@ -1,14 +1,14 @@
 import { useState, type SubmitEvent } from 'react'
 import { Button, Field, Panel, PanelSection, SelectField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { useOperation } from '../context/useOperation'
+import { useSession } from '../context/SessionContext'
 import { COMPANY, customerKinds, ID_TYPE, idTypes } from '../data/constants'
-import { ROLE } from '../data/users'
-import { need } from '../services/permissions'
-import { customerError, customerFrom, isDuplicate } from '../services/customers'
-import { addLog, canChangeCustomer, setCustomer } from '../services/sales'
+import { cleanTaxId } from '../services/customers'
+import { canChangeCustomer } from '../services/sales'
 import { salesReps } from '../services/users'
 import type { Address, CustomerPrefill, CustomerReturn } from '../types'
-import { autoAdvance } from '../services/stages'
+import { uid } from '../utils/format'
 import { formValues } from '../utils/forms'
 
 function AddressFields({ prefix, address }: { prefix: string; address?: Address }) {
@@ -37,49 +37,41 @@ interface CustomerFormPanelProps {
 }
 
 export function CustomerFormPanel({ id, prefill, back }: CustomerFormPanelProps) {
-  const { db, save, setQuote, notify, openOverlay, closeOverlay } = useErp()
+  const { db, setQuote, notify, openOverlay, closeOverlay } = useErp()
   const customer = db.customers.find((c) => c.id === id)
   const [kind, setKind] = useState(customer?.kind ?? customerKinds[0])
   const [idType, setIdType] = useState<string>(customer?.idType ?? prefill?.idType ?? ID_TYPE.cedula)
   const [sameAddress, setSameAddress] = useState(customer?.sameAddress ?? true)
-  const [error, setError] = useState('')
+  const { error, busy, submit } = useOperation()
+  const { demo } = useSession()
+  const [rev] = useState(customer?.rev)
+  const [newId] = useState(() => uid('CLI'))
 
   const isCompany = kind === COMPANY
   const isNumeric = idType === ID_TYPE.ruc || idType === ID_TYPE.cedula
 
-  const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const next = customerFrom(formValues(e.currentTarget), customer)
-    const problem =
-      customerError(next) || (isDuplicate(db, next) ? 'Ya existe un cliente con esta identificación.' : '')
-    if (problem) {
-      setError(problem)
-      return
-    }
-
     const sale = back?.to === 'sale' ? db.sales.find((s) => s.id === back.id) : undefined
     const canLink = !!sale && canChangeCustomer(sale)
-    save(need(ROLE.sales), (draft) => {
-      if (customer) draft.customers = draft.customers.map((c) => (c.id === next.id ? next : c))
-      else draft.customers.unshift(next)
-      const target = canLink && draft.sales.find((s) => s.id === sale.id)
-      if (!target) return
-      setCustomer(target, next)
-      addLog(target, 'Ficha de cliente vinculada.')
-      // La ficha puede ser lo único que faltaba para completar la etapa.
-      autoAdvance(draft, target)
-    }, 'Ficha completa guardada.')
+    const customerId = customer?.id ?? newId
+    const values: Record<string, string> = {
+      ...formValues(e.currentTarget),
+      create: customer ? '' : '1',
+      saleId: canLink ? sale.id : '',
+    }
+    if (!(await submit({ type: 'customer-save', id: customerId, rev, values }, 'Ficha completa guardada.'))) return
 
     if (back?.to === 'quote') {
-      setQuote({ customerId: next.id, taxId: next.taxId, owner: next.owner })
+      setQuote({ customerId, taxId: cleanTaxId(values.taxId), owner: values.owner })
       closeOverlay()
     } else if (back?.to === 'sale-new') {
-      openOverlay({ type: 'sale-new', customerId: next.id, draft: back.draft })
+      openOverlay({ type: 'sale-new', customerId, draft: back.draft })
     } else if (canLink) {
       openOverlay({ type: 'sale-detail', id: sale.id })
     } else {
       if (sale) notify('Ficha guardada, pero el comprador del comprobante registrado no puede cambiarse.')
-      openOverlay({ type: 'customer-detail', id: next.id })
+      openOverlay({ type: 'customer-detail', id: customerId })
     }
   }
 
@@ -90,8 +82,8 @@ export function CustomerFormPanel({ id, prefill, back }: CustomerFormPanelProps)
     >
       <form onSubmit={onSubmit}>
         <p className="callout neutral">
-          Prototipo local. Usa únicamente datos de prueba. Los campos con * son obligatorios; la validación de
-          formato no verifica identidad ante el SRI.
+          {demo && 'Prototipo local. Usa únicamente datos de prueba. '}Los campos con * son obligatorios; la
+          validación de formato no verifica identidad ante el SRI.
         </p>
         <div className="formgrid gap">
           <SelectField
@@ -167,7 +159,7 @@ export function CustomerFormPanel({ id, prefill, back }: CustomerFormPanelProps)
           </p>
         )}
         <div className="actions gap">
-          <Button variant="primary" type="submit">
+          <Button variant="primary" type="submit" disabled={busy}>
             Guardar cliente
           </Button>
           {back?.to === 'sale-new' && (

@@ -1,10 +1,20 @@
 import { useErp } from '../../context/ErpContext'
 import { useSession } from '../../context/SessionContext'
+import type { SyncState } from '../../context/useSharedData'
 import { LinkButton } from '../ui'
 
-/** Con cuenta real: quién ingresó y cómo salir. Avisa de lo que el servidor todavía no guarda. */
+const syncMessages: Record<SyncState, string> = {
+  local: '',
+  loading: 'Cargando las ventas y los clientes…',
+  ready:
+    'Versión de pruebas: las ventas, los clientes, la facturación y los despachos se comparten con tu equipo. ' +
+    'Los requerimientos, los productos, los proveedores y Marketing todavía se guardan solo en este navegador.',
+  failed: 'No se pudieron actualizar las ventas y los clientes: lo que ves puede no estar al día.',
+}
+
+/** Con cuenta real: quién ingresó, cómo salir y si los datos compartidos están al día. */
 function SessionBar() {
-  const { user, openOverlay } = useErp()
+  const { user, sync, refreshShared, openOverlay } = useErp()
   const { signOut } = useSession()
   return (
     <div className="view-as session-bar">
@@ -13,10 +23,8 @@ function SessionBar() {
       </strong>
       <LinkButton onClick={() => openOverlay({ type: 'password-form' })}>Cambiar contraseña</LinkButton>
       <LinkButton onClick={() => void signOut()}>Cerrar sesión</LinkButton>
-      <p>
-        Versión de pruebas: las ventas, los clientes y el resto de los datos se guardan solo en este navegador y no se
-        comparten todavía con otras personas.
-      </p>
+      <p role="status">{syncMessages[sync]}</p>
+      {sync === 'failed' && <LinkButton onClick={() => void refreshShared()}>Volver a intentar</LinkButton>}
     </div>
   )
 }

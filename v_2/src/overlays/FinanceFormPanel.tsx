@@ -2,20 +2,19 @@ import { useState, type SubmitEvent } from 'react'
 import { CustomerCard } from '../components/shared/CustomerCard'
 import { Button, Field, Panel, SelectField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { useOperation } from '../context/useOperation'
 import { billingOptions, financeStatuses, paymentModes } from '../data/constants'
 import { ROLE } from '../data/users'
-import { need, needFinanceChange, statusAfterChange } from '../services/permissions'
-import { applyFinance, financeError, isAgreementValid } from '../services/finance'
+import { need } from '../services/permissions'
+import { isAgreementValid } from '../services/finance'
 import { saleCustomer } from '../services/sales'
-import { autoAdvance } from '../services/stages'
-import type { Finance } from '../types'
-import { round } from '../utils/format'
 import { formValues } from '../utils/forms'
 
 export function FinanceFormPanel({ saleId }: { saleId: string }) {
-  const { db, allData, user, can, save, openOverlay } = useErp()
-  const [error, setError] = useState('')
+  const { db, can, openOverlay } = useErp()
+  const { error, busy, submit } = useOperation()
   const sale = db.sales.find((s) => s.id === saleId)
+  const [rev] = useState(sale?.rev)
   if (!sale) return null
   const { finance } = sale
   const approves = can(need(ROLE.finance))
@@ -24,43 +23,12 @@ export function FinanceFormPanel({ saleId }: { saleId: string }) {
   const editsTerms = sells || approves
   const customer = saleCustomer(db, sale)
 
-  const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
+    // Los campos bloqueados no se envían: la operación conserva su valor.
     const values = formValues(e.currentTarget)
-    // Un campo bloqueado no se envía con el formulario: conserva su valor.
-    const terms: Partial<Finance> = editsTerms
-      ? {
-          mode: values.mode,
-          billing: values.billing,
-          agreement: values.agreement,
-          beneficiary: values.beneficiary.trim(),
-          payer: values.payer.trim(),
-          advance: round(Number(values.advance)),
-          due: values.due,
-          validUntil: values.validUntil,
-        }
-      : {}
-    const next: Finance = {
-      ...finance,
-      ...terms,
-      status: approves ? values.status : finance.status,
-      note: values.note.trim(),
-      supply: checksSupply ? !!values.supply : !!finance.supply,
-      accepted: sells ? !!values.accepted : !!finance.accepted,
-    }
-    next.status = statusAfterChange(user, finance, next)
-    const problem = needFinanceChange(saleId, next)(allData, user) || financeError(allData, sale, next)
-    if (problem) {
-      setError(problem)
-      return
-    }
-    save(needFinanceChange(saleId, next), (draft) => {
-      const target = draft.sales.find((s) => s.id === saleId)
-      if (!target) return
-      applyFinance(target, next, saleCustomer(draft, target))
-      autoAdvance(draft, target)
-    }, 'Condiciones guardadas.')
-    openOverlay({ type: 'sale-detail', id: saleId })
+    if (await submit({ type: 'sale-finance', id: saleId, rev, values }, 'Condiciones guardadas.'))
+      openOverlay({ type: 'sale-detail', id: saleId })
   }
 
   return (
@@ -162,7 +130,7 @@ export function FinanceFormPanel({ saleId }: { saleId: string }) {
             </p>
           )}
           <div className="actions gap">
-            <Button variant="primary" type="submit">
+            <Button variant="primary" type="submit" disabled={busy}>
               Guardar condiciones
             </Button>
             <Button onClick={() => openOverlay({ type: 'sale-detail', id: saleId })}>Volver al expediente</Button>

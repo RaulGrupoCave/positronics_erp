@@ -1,5 +1,7 @@
 import { createContext, useContext } from 'react'
+import type { Operation } from '../services/operations'
 import type { Guard } from '../services/permissions'
+import type { Insights } from '../services/sharedData'
 import type {
   CrmViewMode,
   Database,
@@ -13,13 +15,26 @@ import type {
   User,
   ViewId,
 } from '../types'
+import type { SyncState } from './useSharedData'
 
 export interface ErpContextValue {
   /** Datos para mostrar: solo incluye las ventas que puede ver el usuario actual. */
   db: Database
-  /** Todos los datos. Solo para validar reglas que dependen de otras ventas, como cupos o referencias. */
+  /** Datos sin filtrar por usuario. Con cuentas reales, el servidor solo envía las ventas que puede ver. */
   allData: Database
+  /** Avisos, bloqueos y cupos, calculados con las ventas de todos. */
+  insights: Insights
+  /** Si los datos compartidos están al día. */
+  sync: SyncState
+  /** Vuelve a pedir al servidor las ventas, los clientes y los convenios. */
+  refreshShared: () => Promise<void>
   /**
+   * Cambia ventas, clientes o convenios. Devuelve el motivo si no se pudo, para mostrarlo en el
+   * formulario; vacío si se guardó.
+   */
+  run: (operation: Operation, message: string) => Promise<string>
+  /**
+   * Para los datos que siguen en este navegador; ventas, clientes y convenios se cambian con `run`.
    * Comprueba el permiso, modifica una copia de todos los datos, registra el autor y la guarda.
    * Si no hay permiso, muestra el motivo, no cambia nada y devuelve falso.
    */

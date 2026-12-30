@@ -72,9 +72,10 @@ export function SettingsPage() {
           </p>
         ) : (
           <p className="callout neutral">
-            Versión de pruebas. Las cuentas y las contraseñas ya están en el servidor, pero las ventas, los clientes y
-            el resto de los datos todavía se guardan solo en este navegador: no se comparten con otras personas ni
-            están protegidos. Los cobros, las facturas y los envíos siguen siendo simulados.
+            Versión de pruebas. Las cuentas, las ventas, los clientes, la facturación y los despachos están en el
+            servidor y se comparten con tu equipo. Los requerimientos, los productos, los proveedores, Marketing y estos
+            parámetros todavía se guardan solo en este navegador: no se comparten ni están protegidos. Los cobros, las
+            facturas y los envíos siguen siendo simulados.
           </p>
         )}
         <div className="actions gap">
@@ -83,13 +84,13 @@ export function SettingsPage() {
             onClick={() =>
               download(
                 demo ? 'posi-erp-demo-respaldo.json' : 'posi-erp-respaldo.json',
-                // Las cuentas están en el servidor: el respaldo de este navegador no las incluye.
+                // El respaldo no incluye las cuentas de acceso.
                 JSON.stringify(demo ? db : { ...db, users: [] }, null, 2),
                 'application/json',
               )
             }
           >
-            {demo ? 'Exportar respaldo de demo' : 'Exportar respaldo de este navegador'}
+            {demo ? 'Exportar respaldo de demo' : 'Exportar respaldo'}
           </Button>
           {demo && (
             <Button variant="danger" onClick={onReset}>

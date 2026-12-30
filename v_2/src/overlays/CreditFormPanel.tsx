@@ -2,40 +2,23 @@ import { useState, type SubmitEvent } from 'react'
 import { CreditCard } from '../components/shared/CreditCard'
 import { Button, Field, Panel, SelectField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { useOperation } from '../context/useOperation'
 import { creditStatuses } from '../data/constants'
-import { ROLE } from '../data/users'
-import { need } from '../services/permissions'
-import { addCreditReview, creditError } from '../services/finance'
-import { round } from '../utils/format'
 import { formValues } from '../utils/forms'
 
 export function CreditFormPanel({ customerId }: { customerId: string }) {
-  const { db, save, openOverlay } = useErp()
-  const [error, setError] = useState('')
+  const { db, openOverlay } = useErp()
+  const { error, busy, submit } = useOperation()
   const customer = db.customers.find((c) => c.id === customerId)
+  const [rev] = useState(customer?.rev)
   if (!customer) return null
   const { credit } = customer
 
-  const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     const values = formValues(e.currentTarget)
-    const review = {
-      status: values.status,
-      limit: round(Number(values.limit)),
-      days: Number(values.days),
-      until: values.until,
-      note: values.note.trim(),
-    }
-    const problem = creditError(db, customer, review)
-    if (problem) {
-      setError(problem)
-      return
-    }
-    save(need(ROLE.finance), (draft) => {
-      const target = draft.customers.find((c) => c.id === customerId)
-      if (target) addCreditReview(target, review)
-    }, 'Evaluación de prueba registrada.')
-    openOverlay({ type: 'credit-form', customerId })
+    if (await submit({ type: 'customer-credit', id: customerId, rev, values }, 'Evaluación de prueba registrada.'))
+      openOverlay({ type: 'credit-form', customerId })
   }
 
   return (
@@ -74,7 +57,7 @@ export function CreditFormPanel({ customerId }: { customerId: string }) {
           </p>
         )}
         <div className="actions gap">
-          <Button variant="primary" type="submit">
+          <Button variant="primary" type="submit" disabled={busy}>
             Registrar evaluación
           </Button>
         </div>

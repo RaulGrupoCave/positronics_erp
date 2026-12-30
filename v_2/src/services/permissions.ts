@@ -10,8 +10,8 @@ import { ROLE, roleAreas } from '../data/users'
 import type { Database, Finance, Overlay, Requirement, Sale, SaleDoc, User, ViewId } from '../types'
 
 /**
- * Permisos de demostración. Ordenan lo que ve y hace cada rol, pero no protegen los datos:
- * todo está en el navegador y cualquiera puede cambiar de usuario.
+ * Permisos de cada rol. En ventas, clientes y convenios los comprueba también el servidor. En el resto
+ * de los datos, y en toda la demostración, solo ordenan la pantalla: están en el navegador.
  */
 
 /** Motivo por el que el usuario no puede hacer algo; vacío si puede. */

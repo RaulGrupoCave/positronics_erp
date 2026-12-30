@@ -1,4 +1,6 @@
 import type { User } from '../types'
+import type { Operation } from './operations'
+import type { SharedData } from './sharedData'
 
 /** Comunicación con el servidor de la aplicación. La sesión viaja en una cookie que el código no puede leer. */
 
@@ -61,3 +63,12 @@ export const changePassword = (current: string, next: string) =>
 /** Crea o modifica un usuario. `password` es la contraseña temporal; vacía para no cambiarla. */
 export const saveRemoteUser = (user: User, password: string) =>
   request<{ user: User; users: User[] }>('/api/users', { user, password })
+
+/** Respuesta con los datos compartidos; `changed` es falso si el navegador ya tiene la última versión. */
+export type SharedResponse = { changed: false } | { changed: true; revision: string; data: SharedData }
+
+export const fetchShared = (revision: string) =>
+  request<SharedResponse>(`/api/data?revision=${encodeURIComponent(revision)}`)
+
+/** Pide al servidor un cambio en ventas, clientes o convenios. Devuelve los datos ya actualizados. */
+export const sendOperation = (operation: Operation) => request<SharedResponse>('/api/data', operation)

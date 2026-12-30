@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { PrintDocument } from '../components/shared/PrintDocument'
 import { groupOf, PERSONAL_GROUP } from '../data/navigation'
 import { signChanges } from '../services/audit'
+import { applyOperation } from '../services/operations'
 import { canOpenView, visibleData, type Guard } from '../services/permissions'
 import { emptyQuote } from '../services/quotes'
+import { insightsFor } from '../services/sharedData'
 import {
   createDatabase,
   dbKey,
@@ -25,6 +27,7 @@ import type { Database, Overlay, QuoteDraft, ReqArea, ReqViewMode, Sale, SaleDoc
 import { currentMonth } from '../utils/dates'
 import { ErpContext, type ErpContextValue } from './ErpContext'
 import { useSession } from './SessionContext'
+import { useSharedData } from './useSharedData'
 
 const TOAST_MS = 3800
 
@@ -36,14 +39,23 @@ export function ErpProvider({ children }: { children: ReactNode }) {
   // Última versión de la base: evita perder cambios tras operaciones asíncronas (lectura de archivos).
   const latestDb = useRef(localData)
   const serverUsers = session.users
-  const allData = useMemo(
-    () => (real ? { ...localData, users: serverUsers } : localData),
-    [real, localData, serverUsers],
-  )
+  const { refresh: refreshSession } = session
+  const onExpired = useCallback(() => void refreshSession(), [refreshSession])
+  const shared = useSharedData(real, onExpired)
+  // Las ventas guardadas en este navegador antes de existir el servidor se conservan, pero no se muestran.
+  const allData = useMemo((): Database => {
+    if (!real) return localData
+    const { sales, customers, agreements } = shared.data
+    return { ...localData, sales, customers, agreements, users: serverUsers }
+  }, [real, localData, serverUsers, shared.data])
   const [userId, setUserId] = useState(loadUserId)
   const account = real ? (serverUsers.find((u) => u.id === session.account?.id) ?? session.account) : null
   const user = account ?? currentUser(allData, userId)
   const db = useMemo(() => visibleData(allData, user), [allData, user])
+  const insights = useMemo(
+    () => (real ? shared.data.insights : insightsFor(allData, user)),
+    [real, shared.data, allData, user],
+  )
 
   const [view, setView] = useState<ViewId>('dashboard')
   const [visit, setVisit] = useState(0)
@@ -128,6 +140,23 @@ export function ErpProvider({ children }: { children: ReactNode }) {
   const value: ErpContextValue = {
     db,
     allData,
+    insights,
+    sync: shared.sync,
+    refreshShared: shared.refresh,
+    run: async (operation, message) => {
+      if (real) {
+        const problem = await shared.send(operation)
+        if (!problem) notify(message)
+        return problem
+      }
+      const latest = latestDb.current
+      const draft = structuredClone(latest)
+      const problem = applyOperation(draft, user, operation)
+      if (problem) return problem
+      signChanges(latest, draft, user)
+      commit(draft, message)
+      return ''
+    },
     save: (guard, mutate, message) => {
       const latest = real ? { ...latestDb.current, users: serverUsers } : latestDb.current
       const problem = guard(latest, user)

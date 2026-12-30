@@ -15,7 +15,7 @@ import { formValues } from '../utils/forms'
 const UNAUTHORIZED = 401
 
 export function UserFormPanel({ id }: { id?: string }) {
-  const { db, user: me, save, quote, setQuote, closeOverlay } = useErp()
+  const { db, user: me, save, refreshShared, quote, setQuote, closeOverlay } = useErp()
   const session = useSession()
   const { demo } = session
   const [active, inactive] = userStatuses(demo)
@@ -71,6 +71,8 @@ export function UserFormPanel({ id }: { id?: string }) {
     }
     session.setUsers(result.data.users)
     applyLocally(result.data.user, 'Usuario guardado.')
+    // El servidor actualiza el responsable de las ventas y los clientes si cambió el nombre.
+    void refreshShared()
   }
 
   return (

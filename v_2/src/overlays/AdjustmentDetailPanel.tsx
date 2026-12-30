@@ -1,38 +1,29 @@
-import { useState, type SubmitEvent } from 'react'
+import type { SubmitEvent } from 'react'
 import { Button, KeyValue, Panel, PanelSection, SelectField, TextAreaField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { useOperation } from '../context/useOperation'
 import { ADJUSTMENT_REQUESTED, adjustmentDecisions } from '../data/constants'
 import { needAdjustmentDecision } from '../services/permissions'
 import { authorName } from '../services/audit'
-import { reviewAdjustment, reviewError } from '../services/adjustments'
 import { netInvoice, netPaid } from '../services/sales'
 import { dateTimeLabel } from '../utils/dates'
 import { money } from '../utils/format'
 import { formValues } from '../utils/forms'
 
 export function AdjustmentDetailPanel({ saleId, id }: { saleId: string; id: string }) {
-  const { db, allData, user, save, openOverlay } = useErp()
-  const [error, setError] = useState('')
+  const { db, allData, user, openOverlay } = useErp()
+  const { error, busy, submit } = useOperation()
   const sale = db.sales.find((s) => s.id === saleId)
   const adjustment = sale?.adjustments.find((a) => a.id === id)
   if (!sale || !adjustment) return null
   const { type, amount, status, reason, at, evidence, reviewed, requestedBy, reviewedBy } = adjustment
   const denied = needAdjustmentDecision(saleId, id)(allData, user)
 
-  const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const values = formValues(e.currentTarget)
-    const decision = { status: values.status, evidence: values.evidence }
-    const problem = reviewError(sale, id, decision)
-    if (problem) {
-      setError(problem)
-      return
-    }
-    save(needAdjustmentDecision(saleId, id), (draft) => {
-      const target = draft.sales.find((s) => s.id === saleId)
-      if (target && !reviewError(target, id, decision)) reviewAdjustment(target, id, decision)
-    }, 'Decisión de prueba registrada.')
-    openOverlay({ type: 'sale-detail', id: saleId })
+    const values = { ...formValues(e.currentTarget), adjustmentId: id }
+    if (await submit({ type: 'sale-adjustment-review', id: saleId, values }, 'Decisión de prueba registrada.'))
+      openOverlay({ type: 'sale-detail', id: saleId })
   }
 
   return (
@@ -70,7 +61,7 @@ export function AdjustmentDetailPanel({ saleId, id }: { saleId: string; id: stri
               </p>
             )}
             <div className="actions gap">
-              <Button variant="primary" type="submit">
+              <Button variant="primary" type="submit" disabled={busy}>
                 Registrar decisión
               </Button>
             </div>

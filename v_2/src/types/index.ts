@@ -1,3 +1,6 @@
+/** Número de veces que se guardó un registro compartido. Lo pone el servidor; no existe en la demostración. */
+export type Revision = number
+
 export interface LogEntry {
   at: string
   msg: string
@@ -118,6 +121,7 @@ export interface Credit extends CreditReview {
 
 export interface Customer {
   id: string
+  rev?: Revision
   kind: string
   /** Código del tipo de identificación; ver idTypes en data/constants. */
   idType: string
@@ -138,6 +142,7 @@ export interface Customer {
 
 export interface Agreement {
   id: string
+  rev?: Revision
   name: string
   /** Identificador del cliente empresarial. */
   company: string
@@ -240,7 +245,10 @@ export interface DocSnapshot {
 export interface SaleDoc {
   name: string
   type: string
+  /** Contenido del adjunto; solo en la demostración, donde no hay servidor. */
   data?: string
+  /** Identificador del adjunto guardado en el servidor. */
+  file?: string
   filename?: string
   version?: number
   snapshot?: DocSnapshot
@@ -255,6 +263,7 @@ export interface SaleActivity {
 
 export interface Sale {
   id: string
+  rev?: Revision
   client: string
   /** Cédula de operaciones anteriores a las fichas de cliente; solo sirve para prellenarlas. */
   clientId?: string
@@ -441,6 +450,8 @@ export type ReqArea = 'Marketing' | 'Tecnología'
 export interface QuoteDraft {
   /** Operación que se está revisando; vacío si la cotización es nueva. */
   reviseId: string
+  /** Versión de esa operación al empezar a revisarla. */
+  reviseRev?: number
   /** Identificación escrita en el buscador. */
   taxId: string
   /** Ficha seleccionada; vacío si todavía no hay ninguna. */

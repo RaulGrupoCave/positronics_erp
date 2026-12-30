@@ -1,7 +1,6 @@
 import { useErp } from '../../context/ErpContext'
 import { ROLE } from '../../data/users'
 import { needSale } from '../../services/permissions'
-import { revokeLink } from '../../services/payments'
 import { hasInvoice, LINK_PENDING, netPaid, saleBalance } from '../../services/sales'
 import type { Sale } from '../../types'
 import { fullDateLabel } from '../../utils/dates'
@@ -12,17 +11,17 @@ import { AdjustmentFlag } from './AdjustmentFlag'
 
 /** Condiciones, cobros, enlaces y factura de una venta dentro de su expediente. */
 export function SaleFinanceSection({ sale }: { sale: Sale }) {
-  const { save, can } = useErp()
+  const { run, can, notify } = useErp()
   const canRevoke = needSale(sale.id, ROLE.sales, ROLE.finance)
   const { mode, status, billing, due, supply, accepted } = sale.finance
   const saleId = sale.id
   const balance = saleBalance(sale)
 
-  const revoke = (linkId: string) =>
-    save(canRevoke, (draft) => {
-      const target = draft.sales.find((s) => s.id === saleId)
-      if (target) revokeLink(target, linkId)
-    }, 'Solicitud de enlace revocada.')
+  const revoke = async (linkId: string) => {
+    const operation = { type: 'sale-link-revoke', id: saleId, values: { linkId } } as const
+    const problem = await run(operation, 'Solicitud de enlace revocada.')
+    if (problem) notify(problem)
+  }
 
   return (
     <PanelSection title="Pagos, crédito y facturación">

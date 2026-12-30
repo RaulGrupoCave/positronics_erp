@@ -1,6 +1,7 @@
 import { Button, Card, DataTable, Flag, PageTitle } from '../components/ui'
 import { useErp } from '../context/ErpContext'
 import { canSeeDoc } from '../services/permissions'
+import { docHref } from '../utils/files'
 
 export function DocumentsPage() {
   const { db, user, printDocument } = useErp()
@@ -18,8 +19,8 @@ export function DocumentsPage() {
                 sale.client,
                 doc.name,
                 <Flag color={doc.type === 'Automático' ? 'green' : 'blue'}>{doc.type || 'Registro'}</Flag>,
-                doc.data ? (
-                  <a className="btn small" href={doc.data} download={doc.filename || doc.name}>
+                docHref(doc) ? (
+                  <a className="btn small" href={docHref(doc)} download={doc.filename || doc.name}>
                     Descargar
                   </a>
                 ) : (

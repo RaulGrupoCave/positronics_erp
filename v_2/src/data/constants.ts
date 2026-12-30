@@ -63,6 +63,8 @@ export const agreementTypes = ['Compra institucional', 'Beneficio colaboradores'
 export const agreementStatuses = ['Borrador', AGREEMENT_ACTIVE, 'Suspendido']
 
 export const UNASSIGNED = 'Sin asignar'
+/** Proveedor de los productos de la hoja de precios, que no lo indica. */
+export const UNASSIGNED_SUPPLIER = 'Por asignar'
 
 interface SaleStage {
   name: string

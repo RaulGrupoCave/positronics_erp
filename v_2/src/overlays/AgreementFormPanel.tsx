@@ -1,45 +1,24 @@
 import { useState, type SubmitEvent } from 'react'
 import { Button, Field, Panel, SelectField, TextAreaField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { useOperation } from '../context/useOperation'
 import { agreementStatuses, agreementTypes, COMPANY } from '../data/constants'
-import { ROLE } from '../data/users'
-import { need } from '../services/permissions'
-import { agreementError } from '../services/finance'
-import type { Agreement } from '../types'
 import { uid } from '../utils/format'
 import { formValues } from '../utils/forms'
 
 export function AgreementFormPanel({ id }: { id?: string }) {
-  const { db, save, closeOverlay } = useErp()
-  const [error, setError] = useState('')
+  const { db, closeOverlay } = useErp()
+  const { error, busy, submit } = useOperation()
   const agreement = db.agreements.find((a) => a.id === id)
+  const [rev] = useState(agreement?.rev)
+  const [newId] = useState(() => uid('CON'))
   const companies = db.customers.filter((c) => c.kind === COMPANY)
 
-  const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const values = formValues(e.currentTarget)
-    const next: Agreement = {
-      id: agreement?.id ?? uid('CON'),
-      name: values.name.trim(),
-      company: values.company,
-      type: values.type,
-      status: values.status,
-      until: values.until,
-      owner: values.owner.trim(),
-      document: values.document.trim(),
-      terms: values.terms.trim(),
-      rules: values.rules.trim(),
-    }
-    const problem = agreementError(next)
-    if (problem) {
-      setError(problem)
-      return
-    }
-    save(need(ROLE.finance), (draft) => {
-      if (agreement) draft.agreements = draft.agreements.map((a) => (a.id === next.id ? next : a))
-      else draft.agreements.unshift(next)
-    }, 'Convenio guardado.')
-    closeOverlay()
+    const values = { ...formValues(e.currentTarget), create: agreement ? '' : '1' }
+    if (await submit({ type: 'agreement-save', id: agreement?.id ?? newId, rev, values }, 'Convenio guardado.'))
+      closeOverlay()
   }
 
   return (
@@ -92,7 +71,7 @@ export function AgreementFormPanel({ id }: { id?: string }) {
           </p>
         )}
         <div className="actions gap">
-          <Button variant="primary" type="submit">
+          <Button variant="primary" type="submit" disabled={busy}>
             Guardar convenio
           </Button>
         </div>

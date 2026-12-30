@@ -1,19 +1,18 @@
 import { useState, type SubmitEvent } from 'react'
 import { Button, Field, Panel, SelectField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { useOperation } from '../context/useOperation'
 import { LINK_PURPOSE, linkPurposes } from '../data/constants'
-import { ROLE } from '../data/users'
-import { needSale } from '../services/permissions'
-import { addPaymentLink, linkError, pendingAdvance } from '../services/payments'
+import { pendingAdvance } from '../services/payments'
 import { saleBalance } from '../services/sales'
 import { iso } from '../utils/dates'
-import { money, round } from '../utils/format'
+import { money } from '../utils/format'
 import { formValues } from '../utils/forms'
 
 export function PaymentLinkPanel({ saleId }: { saleId: string }) {
-  const { db, allData, save, openOverlay } = useErp()
+  const { db, openOverlay } = useErp()
   const [purpose, setPurpose] = useState<string>(LINK_PURPOSE.balance)
-  const [error, setError] = useState('')
+  const { error, busy, submit } = useOperation()
   const sale = db.sales.find((s) => s.id === saleId)
   if (!sale) return null
 
@@ -22,20 +21,11 @@ export function PaymentLinkPanel({ saleId }: { saleId: string }) {
     [LINK_PURPOSE.advance]: pendingAdvance(sale),
   }
 
-  const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const values = formValues(e.currentTarget)
-    const link = { purpose, amount: round(Number(values.amount)), until: values.until }
-    const problem = linkError(allData, sale, link)
-    if (problem) {
-      setError(problem)
-      return
-    }
-    save(needSale(saleId, ROLE.sales, ROLE.finance), (draft) => {
-      const target = draft.sales.find((s) => s.id === saleId)
-      if (target) addPaymentLink(target, link)
-    }, 'Solicitud registrada. Kushki está pendiente de integración.')
-    openOverlay({ type: 'sale-detail', id: saleId })
+    const operation = { type: 'sale-link', id: saleId, values: formValues(e.currentTarget) } as const
+    if (await submit(operation, 'Solicitud registrada. Kushki está pendiente de integración.'))
+      openOverlay({ type: 'sale-detail', id: saleId })
   }
 
   return (
@@ -73,7 +63,7 @@ export function PaymentLinkPanel({ saleId }: { saleId: string }) {
           </p>
         )}
         <div className="actions gap">
-          <Button variant="primary" type="submit">
+          <Button variant="primary" type="submit" disabled={busy}>
             Preparar solicitud
           </Button>
           <Button onClick={() => openOverlay({ type: 'sale-detail', id: saleId })}>Volver al expediente</Button>
