@@ -78,7 +78,7 @@ function renderOverlay(overlay: Overlay) {
     case 'post-detail':
       return <PostDetailPanel id={overlay.id} />
     case 'campaign':
-      return <CampaignPanel index={overlay.index} />
+      return <CampaignPanel id={overlay.id} />
     case 'user-form':
       return <UserFormPanel id={overlay.id} />
     case 'password-form':

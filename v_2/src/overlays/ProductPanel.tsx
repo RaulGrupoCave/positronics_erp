@@ -1,17 +1,18 @@
 import { useState, type SubmitEvent } from 'react'
 import { Button, DataTable, Field, Panel, PanelSection, SelectField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
-import { ROLE } from '../data/users'
-import { need } from '../services/permissions'
-import { margin, saveProduct } from '../services/catalog'
-import type { Product } from '../types'
-import { dateLabel, iso } from '../utils/dates'
-import { money, normalize, num, uid } from '../utils/format'
+import { useOperation } from '../context/useOperation'
+import { margin } from '../services/catalog'
+import { dateLabel } from '../utils/dates'
+import { money, num, uid } from '../utils/format'
 import { formValues } from '../utils/forms'
 
 export function ProductPanel({ id }: { id?: string }) {
-  const { db, save, notify, closeOverlay } = useErp()
+  const { db, closeOverlay } = useErp()
+  const { error, busy, submit } = useOperation()
   const product = db.products.find((p) => p.id === id)
+  const [rev] = useState(product?.rev)
+  const [newId] = useState(() => uid('PR'))
   const history = product?.history ?? []
   // Solo los importes se controlan: alimentan el cálculo de margen en vivo.
   const [amounts, setAmounts] = useState({
@@ -38,30 +39,11 @@ export function ProductPanel({ id }: { id?: string }) {
     />
   )
 
-  const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const { sku, name, cat, supplier, stock } = formValues(e.currentTarget)
-    const duplicated = db.products.some(
-      (p) =>
-        p.id !== id && normalize(p.sku) === normalize(sku) && normalize(p.supplier) === normalize(supplier),
-    )
-    if (duplicated) {
-      notify('Ya existe ese SKU para este proveedor.')
-      return
-    }
-    const next: Product = {
-      id: product?.id ?? uid('PR'),
-      sku: sku.trim(),
-      name: name.trim(),
-      cat,
-      supplier,
-      ...values,
-      stock: Number(stock) || 0,
-      last: iso(),
-      history,
-    }
-    save(need(ROLE.purchases), (draft) => saveProduct(draft, next, product), 'Producto actualizado y costos comparados.')
-    closeOverlay()
+    const form = { ...formValues(e.currentTarget), create: product ? '' : '1' }
+    const operation = { type: 'product-save', id: id ?? newId, rev, values: form } as const
+    if (await submit(operation, 'Producto actualizado y costos comparados.')) closeOverlay()
   }
 
   return (
@@ -95,8 +77,13 @@ export function ProductPanel({ id }: { id?: string }) {
         <div className="callout neutral gap">
           Costo total estimado: {money(values.cost + values.shipping)} · Margen: {num(margin(values))}%
         </div>
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
         <div className="actions gap">
-          <Button variant="primary" type="submit" icon="check">
+          <Button variant="primary" type="submit" disabled={busy} icon="check">
             Guardar actualización
           </Button>
         </div>

@@ -29,7 +29,7 @@ export function Header() {
       <div className="head-actions">
         <span className="date">{todayLong()}</span>
         <span className="demo">
-          {demo ? 'Datos de demostración · almacenamiento local' : 'Versión de pruebas · ventas y clientes compartidos'}
+          {demo ? 'Datos de demostración · almacenamiento local' : 'Versión de pruebas · datos compartidos'}
         </span>
         <button
           type="button"

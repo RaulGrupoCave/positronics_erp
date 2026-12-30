@@ -119,6 +119,10 @@ export const QUOTE_WARNING_DAYS = 3
 export const VISIT_ACTIVITIES = ['Visita', 'Reunión']
 export const activityTypes = ['Comentario', 'Llamada', ...VISIT_ACTIVITIES, 'Seguimiento', 'Posventa']
 
+export const reqPriorities = ['Normal', 'Alta', 'Crítica']
+export const postNetworks = ['Instagram', 'Facebook', 'TikTok', 'Meta Ads', 'Google Ads', 'Otros']
+export const campaignPlatforms = ['Meta Ads', 'Google Ads', 'TikTok Ads', 'Otros']
+
 export const reqStages = [
   'Solicitud',
   'Aprobación',

@@ -4,7 +4,7 @@ import { requireAccount } from '../lib/auth.ts'
 import { handle, HttpError } from '../lib/http.ts'
 import { readFile } from '../lib/shared.ts'
 
-/** Descarga de facturas, guías y demás archivos de una venta. */
+/** Descarga de los archivos de ventas y requerimientos. */
 export default handle(async (req) => {
   const account = await requireAccount(req)
   const id = new URL(req.url).searchParams.get('id') ?? ''

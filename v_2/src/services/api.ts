@@ -70,5 +70,5 @@ export type SharedResponse = { changed: false } | { changed: true; revision: str
 export const fetchShared = (revision: string) =>
   request<SharedResponse>(`/api/data?revision=${encodeURIComponent(revision)}`)
 
-/** Pide al servidor un cambio en ventas, clientes o convenios. Devuelve los datos ya actualizados. */
+/** Pide al servidor un cambio en los datos. Devuelve los datos ya actualizados. */
 export const sendOperation = (operation: Operation) => request<SharedResponse>('/api/data', operation)

@@ -27,8 +27,8 @@ export function CampaignsPage() {
       <Card title="Campañas activas" className="gap">
         <DataTable
           heads={['Campaña', 'Plataforma', 'Inversión', 'Leads', 'Ventas atrib.', 'ROAS', '']}
-          rows={campaigns.map((c, index) => ({
-            key: index,
+          rows={campaigns.map((c) => ({
+            key: c.id,
             cells: [
               c.name,
               c.platform,
@@ -36,7 +36,7 @@ export function CampaignsPage() {
               c.leads,
               money(c.sales),
               `${num(c.spend ? c.sales / c.spend : 0)}×`,
-              <OpenButton variant="small" icon="edit" overlay={{ type: 'campaign', index }}>
+              <OpenButton variant="small" icon="edit" overlay={{ type: 'campaign', id: c.id }}>
                 Editar
               </OpenButton>,
             ],

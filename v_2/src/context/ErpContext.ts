@@ -26,15 +26,15 @@ export interface ErpContextValue {
   insights: Insights
   /** Si los datos compartidos están al día. */
   sync: SyncState
-  /** Vuelve a pedir al servidor las ventas, los clientes y los convenios. */
+  /** Vuelve a pedir los datos al servidor. */
   refreshShared: () => Promise<void>
   /**
-   * Cambia ventas, clientes o convenios. Devuelve el motivo si no se pudo, para mostrarlo en el
+   * Cambia cualquier dato, menos los usuarios. Devuelve el motivo si no se pudo, para mostrarlo en el
    * formulario; vacío si se guardó.
    */
   run: (operation: Operation, message: string) => Promise<string>
   /**
-   * Para los datos que siguen en este navegador; ventas, clientes y convenios se cambian con `run`.
+   * Solo en la demostración y para las fichas de usuario; con cuentas reales las guarda el servidor.
    * Comprueba el permiso, modifica una copia de todos los datos, registra el autor y la guarda.
    * Si no hay permiso, muestra el motivo, no cambia nada y devuelve falso.
    */

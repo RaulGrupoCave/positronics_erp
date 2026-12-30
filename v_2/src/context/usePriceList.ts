@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react'
 import { fetchPriceList } from '../services/priceList'
 import { loadPriceList, savePriceList } from '../services/storage'
+import type { PriceList } from '../types'
+import { useSession } from './SessionContext'
 
 const REFRESH_MS = 5 * 60 * 1000
 
+/** Con cuentas reales, la última lista solo se recuerda mientras la página está abierta. */
+let remembered: PriceList | null = null
+
 /** Lista de precios de la hoja: muestra la última guardada y la actualiza al abrir y cada 5 minutos. */
 export function usePriceList() {
-  const [list, setList] = useState(loadPriceList)
+  const { demo } = useSession()
+  const [list, setList] = useState(() => (demo ? loadPriceList() : remembered))
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   // Cada lectura programa la siguiente; adelantarla cancela la que esté en curso.
@@ -22,7 +28,8 @@ export function usePriceList() {
     fetchPriceList(request.signal)
       .then((next) => {
         if (request.signal.aborted) return
-        savePriceList(next)
+        if (demo) savePriceList(next)
+        else remembered = next
         setList(next)
         finish(false)
       })
@@ -32,7 +39,7 @@ export function usePriceList() {
       window.clearTimeout(timer)
       request.abort()
     }
-  }, [attempt])
+  }, [attempt, demo])
 
   const refresh = () => {
     setLoading(true)

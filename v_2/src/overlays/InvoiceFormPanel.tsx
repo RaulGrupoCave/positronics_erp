@@ -6,7 +6,7 @@ import { useOperation } from '../context/useOperation'
 import { invoiceBlock } from '../services/payments'
 import { hasInvoice, INVOICE_ATTACHED, INVOICE_REQUESTED, saleCustomer } from '../services/sales'
 import { dateTimeLabel } from '../utils/dates'
-import { filesError, readAttachments } from '../utils/files'
+import { filesError, readAttachments, SALE_FILES } from '../utils/files'
 import { money } from '../utils/format'
 import { formFiles, formValues } from '../utils/forms'
 
@@ -26,7 +26,7 @@ export function InvoiceFormPanel({ saleId }: { saleId: string }) {
     const form = e.currentTarget
     const values = { status, reference: formValues(form).reference }
     const files = formFiles(form, 'file')
-    const problem = filesError(files)
+    const problem = filesError(files, SALE_FILES)
     if (problem) {
       setError(problem)
       return

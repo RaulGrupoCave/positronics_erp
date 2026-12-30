@@ -1,17 +1,16 @@
 import { useState, type ChangeEvent, type SubmitEvent } from 'react'
 import { Button, DataTable, Flag, Panel, PanelSection, SelectField, type FlagColor } from '../components/ui'
 import { useErp } from '../context/ErpContext'
-import { ROLE } from '../data/users'
+import { useOperation } from '../context/useOperation'
 import {
   analyzeImport,
-  applyImport,
+  importKey,
   margin,
   NO_SUPPLIER,
   templateCsv,
   type ImportItem,
   type ImportResult,
 } from '../services/catalog'
-import { need } from '../services/permissions'
 import { excelToCsv } from '../utils/excel'
 import { download } from '../utils/files'
 import { money, num } from '../utils/format'
@@ -27,10 +26,11 @@ function noteColor(note: string): FlagColor | undefined {
 
 interface ImportPreviewProps {
   result: ImportResult
+  busy: boolean
   onApply: (items: ImportItem[]) => void
 }
 
-function ImportPreview({ result, onApply }: ImportPreviewProps) {
+function ImportPreview({ result, busy, onApply }: ImportPreviewProps) {
   const { db } = useErp()
   const { items, errors } = result
   const [selected, setSelected] = useState(() => new Set(items))
@@ -88,6 +88,7 @@ function ImportPreview({ result, onApply }: ImportPreviewProps) {
             <Button
               variant="primary"
               icon="check"
+              disabled={busy}
               onClick={() => onApply(items.filter((item) => selected.has(item)))}
             >
               Aplicar filas seleccionadas
@@ -103,10 +104,11 @@ function ImportPreview({ result, onApply }: ImportPreviewProps) {
 }
 
 export function ImportModal() {
-  const { db, save, notify, navigate } = useErp()
+  const { db, notify, navigate } = useErp()
+  const { busy, submit } = useOperation(notify)
   const [text, setText] = useState('')
   const [source, setSource] = useState('Lista pegada')
-  const [analysis, setAnalysis] = useState<{ run: number; result: ImportResult } | null>(null)
+  const [analysis, setAnalysis] = useState<{ run: number; text: string; supplier: string; result: ImportResult } | null>(null)
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.target
@@ -142,19 +144,27 @@ export function ImportModal() {
       return
     }
     const { supplier } = formValues(e.currentTarget)
-    setAnalysis({ run: (analysis?.run ?? 0) + 1, result: analyzeImport(text, supplier, db) })
+    setAnalysis({ run: (analysis?.run ?? 0) + 1, text, supplier, result: analyzeImport(text, supplier, db) })
   }
 
-  const onApply = (items: ImportItem[]) => {
-    if (!items.length) {
+  const onApply = async (items: ImportItem[]) => {
+    if (!analysis || !items.length) {
       notify('Selecciona al menos una fila válida.')
       return
     }
     const updated = items.filter((i) => i.old).length
-    save(need(ROLE.purchases), (draft) => applyImport(draft, items, source),
+    // Se envía la lista analizada, no lo que se haya escrito después: las filas se calculan de nuevo al guardar.
+    const saved = await submit(
+      {
+        type: 'product-import',
+        id: 'catalogo',
+        values: { supplier: analysis.supplier, source },
+        text: analysis.text,
+        picked: items.map(importKey),
+      },
       `Actualización aplicada: ${updated} actualizados, ${items.length - updated} nuevos.`,
     )
-    navigate('catalogUpdates')
+    if (saved) navigate('catalogUpdates')
   }
 
   return (
@@ -200,7 +210,7 @@ export function ImportModal() {
           encabezados comunes. En Excel se lee solo la primera hoja, con los encabezados en la primera fila.
         </div>
       </form>
-      {analysis && <ImportPreview key={analysis.run} result={analysis.result} onApply={onApply} />}
+      {analysis && <ImportPreview key={analysis.run} result={analysis.result} busy={busy} onApply={onApply} />}
     </Panel>
   )
 }

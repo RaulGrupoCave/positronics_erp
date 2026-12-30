@@ -1,23 +1,22 @@
-import type { SubmitEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { Button, Field, Panel, SelectField, TextAreaField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
-import { ROLE } from '../data/users'
-import { need } from '../services/permissions'
+import { useOperation } from '../context/useOperation'
+import { postNetworks } from '../data/constants'
 import { marketingTeam } from '../services/users'
-import type { Post } from '../types'
 import { iso } from '../utils/dates'
 import { uid } from '../utils/format'
 import { formValues } from '../utils/forms'
 
 export function PostNewPanel() {
-  const { db, save, closeOverlay } = useErp()
+  const { db, closeOverlay } = useErp()
+  const { error, busy, submit } = useOperation()
+  const [id] = useState(() => uid('POST'))
 
-  const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const { title, network, format, date, owner, copy } = formValues(e.currentTarget)
-    const post: Post = { id: uid('POST'), title, network, date, owner, state: 0, format, copy, reqId: null }
-    save(need(ROLE.marketing), (draft) => draft.posts.unshift(post), 'Publicación creada para aprobación.')
-    closeOverlay()
+    const values = formValues(e.currentTarget)
+    if (await submit({ type: 'post-new', id, values }, 'Publicación creada para aprobación.')) closeOverlay()
   }
 
   return (
@@ -28,7 +27,7 @@ export function PostNewPanel() {
           <SelectField
             label="Canal"
             name="network"
-            options={['Instagram', 'Facebook', 'TikTok', 'Meta Ads', 'Google Ads', 'Otros']}
+            options={postNetworks}
           />
           <Field label="Formato" name="format" required defaultValue="Carrusel" />
           <Field label="Fecha de publicación" name="date" type="date" required defaultValue={iso(5)} />
@@ -39,8 +38,13 @@ export function PostNewPanel() {
           />
           <TextAreaField label="Copy / objetivo" name="copy" />
         </div>
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
         <div className="actions gap">
-          <Button variant="primary" type="submit">
+          <Button variant="primary" type="submit" disabled={busy}>
             Guardar para aprobación
           </Button>
         </div>

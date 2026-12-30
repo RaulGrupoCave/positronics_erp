@@ -1,5 +1,5 @@
 import { ROLE } from '../data/users'
-import type { Agreement, Customer, Database, Sale, SaleLine, User } from '../types'
+import type { Customer, Database, Product, Sale, SaleLine, User } from '../types'
 import { creditExposure } from './finance'
 import { canSeeCosts, canSeeDoc, canSeePrices, canSeeSale, hasRole, needStage } from './permissions'
 import { saleNotices, type SaleNotice } from './saleAlerts'
@@ -16,17 +16,29 @@ export interface Insights {
 }
 
 /** Datos que comparten todos los equipos, tal como los recibe un usuario. */
-export interface SharedData {
-  sales: Sale[]
-  customers: Customer[]
-  agreements: Agreement[]
+export interface SharedData extends Omit<Database, 'users'> {
   insights: Insights
 }
 
-export const emptyShared = (): SharedData => ({
+/** Base sin registros, con los parámetros iniciales. */
+export const emptyData = (): Database => ({
   sales: [],
   customers: [],
   agreements: [],
+  products: [],
+  suppliers: [],
+  requests: [],
+  posts: [],
+  campaigns: [],
+  alerts: [],
+  batches: [],
+  providerRequests: [],
+  settings: { days: 7, threshold: 5, margin: 12 },
+  users: [],
+})
+
+export const emptyShared = (): SharedData => ({
+  ...emptyData(),
   insights: { notices: [], blocks: {}, exposure: {} },
 })
 
@@ -100,16 +112,37 @@ function saleFor(user: User, sale: Sale): Sale {
   }
 }
 
+function productFor(user: User, product: Product): Product {
+  const { cost, shipping, history } = product
+  return {
+    ...product,
+    ...(canSeeCosts(user) ? { cost, shipping, history } : { cost: 0, shipping: 0, history: [] }),
+    price: canSeePrices(user) ? product.price : 0,
+  }
+}
+
 /** Lo único que sale del servidor hacia el navegador de cada persona. */
 export function sharedDataFor(db: Database, user: User): SharedData {
   const sales = db.sales.filter((s) => canSeeSale(user, s)).map((s) => saleFor(user, s))
   const linked = new Set(sales.map((s) => s.customerId))
+  const purchases = hasRole(user, ROLE.purchases)
+  const marketing = hasRole(user, ROLE.marketing)
   return {
     sales,
     customers: seesAllCustomers(user)
       ? db.customers
       : db.customers.filter((c) => linked.has(c.id)).map(withoutCredit),
     agreements: hasRole(user, ROLE.sales, ROLE.purchases, ROLE.finance) ? db.agreements : [],
+    products: db.products.map((p) => productFor(user, p)),
+    suppliers: purchases ? db.suppliers : [],
+    alerts: canSeeCosts(user) ? db.alerts : [],
+    batches: purchases ? db.batches : [],
+    providerRequests: purchases ? db.providerRequests : [],
+    // Los requerimientos cruzan todas las áreas: cualquiera puede consultarlos.
+    requests: db.requests,
+    posts: marketing ? db.posts : [],
+    campaigns: marketing ? db.campaigns : [],
+    settings: db.settings,
     insights: insightsFor(db, user),
   }
 }

@@ -1,34 +1,22 @@
-import type { SubmitEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { Button, Field, Panel, TextAreaField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
-import { ROLE } from '../data/users'
-import { need } from '../services/permissions'
-import { normalize } from '../utils/format'
+import { useOperation } from '../context/useOperation'
+import { uid } from '../utils/format'
 import { formValues } from '../utils/forms'
 
 export function SupplierPanel({ name }: { name?: string }) {
-  const { db, save, notify, closeOverlay } = useErp()
-  const supplier = db.suppliers.find((s) => s.name === name)
+  const { db, closeOverlay } = useErp()
+  const { error, busy, submit } = useOperation()
+  // Se conserva el proveedor abierto aunque otra persona le cambie el nombre mientras tanto.
+  const [supplier] = useState(() => db.suppliers.find((s) => s.name === name))
+  const [newId] = useState(() => uid('PV'))
 
-  const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const { name: newName, contact, email, phone, terms } = formValues(e.currentTarget)
-    const next = { name: newName, contact, email, phone, terms }
-    if (db.suppliers.some((s) => s.name !== name && normalize(s.name) === normalize(newName))) {
-      notify('Ya existe este proveedor.')
-      return
-    }
-    save(need(ROLE.purchases), (draft) => {
-      if (!supplier) {
-        draft.suppliers.push(next)
-        return
-      }
-      draft.suppliers = draft.suppliers.map((s) => (s.name === name ? next : s))
-      draft.products.forEach((p) => {
-        if (p.supplier === name) p.supplier = newName
-      })
-    }, 'Proveedor guardado.')
-    closeOverlay()
+    const values = { ...formValues(e.currentTarget), create: supplier ? '' : '1' }
+    const operation = { type: 'supplier-save', id: supplier?.id ?? newId, rev: supplier?.rev, values } as const
+    if (await submit(operation, 'Proveedor guardado.')) closeOverlay()
   }
 
   return (
@@ -44,8 +32,13 @@ export function SupplierPanel({ name }: { name?: string }) {
           <Field label="Teléfono / WhatsApp" name="phone" defaultValue={supplier?.phone} />
           <TextAreaField label="Condiciones de compra" name="terms" defaultValue={supplier?.terms} />
         </div>
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
         <div className="actions gap">
-          <Button variant="primary" type="submit">
+          <Button variant="primary" type="submit" disabled={busy}>
             Guardar proveedor
           </Button>
         </div>

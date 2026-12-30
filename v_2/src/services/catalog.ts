@@ -1,7 +1,7 @@
 import type { Database, Product, ProductValues } from '../types'
 import { csvString, parseDelimited, parseNumber } from '../utils/csv'
 import { daysSince, iso } from '../utils/dates'
-import { money, normalize, uid } from '../utils/format'
+import { money, normalize, bulkUid, uid } from '../utils/format'
 
 export const margin = (p: Pick<Product, 'cost' | 'price' | 'shipping'>) =>
   p.price > 0 ? ((p.price - p.cost - p.shipping) / p.price) * 100 : 0
@@ -24,7 +24,7 @@ export function saveProduct(db: Database, product: Product, old?: Product) {
     for (const key of ['cost', 'shipping'] as const) {
       if (old[key] === product[key]) continue
       db.alerts.unshift({
-        id: uid('AL'),
+        id: bulkUid('AL'),
         sku: product.sku,
         name: product.name,
         supplier: product.supplier,
@@ -44,6 +44,14 @@ export interface ImportItem {
   old?: Product
   notes: string[]
 }
+
+/** Identifica una fila analizada y los valores con los que se comparó: cambia si otra persona edita el producto. */
+export const importKey = ({ product, old }: ImportItem) =>
+  JSON.stringify([
+    normalize(product.sku),
+    normalize(product.supplier),
+    old ? [old.id, old.cost, old.shipping, old.price, old.stock] : null,
+  ])
 
 export interface ImportResult {
   items: ImportItem[]
@@ -138,7 +146,7 @@ export function analyzeImport(text: string, fallbackSupplier: string, db: Databa
     if (!old && (!get('name') || price === null)) return fail('producto nuevo requiere nombre y precio de venta.')
 
     const product: Product = {
-      id: old?.id ?? uid('PR'),
+      id: old?.id ?? bulkUid('PR'),
       sku: old?.sku ?? sku,
       name: get('name') || old?.name || sku,
       cat: get('cat') || old?.cat || 'Sin categoría',
@@ -172,7 +180,7 @@ export function applyImport(db: Database, items: ImportItem[], source: string) {
     request.updatedSkus = done
     request.status = request.skus.every((s) => done.includes(s)) ? 'Actualizado' : 'Actualización parcial'
   }
-  db.batches.unshift({ date: iso(), source, updated, added: items.length - updated, changes })
+  db.batches.unshift({ id: uid('IMP'), date: iso(), source, updated, added: items.length - updated, changes })
 }
 
 export const templateCsv = () =>

@@ -21,6 +21,10 @@ function completeUsers(stored: User[] = []): User[] {
   )
 }
 
+/** Identificador para los registros guardados cuando todavía no lo tenían. */
+const withId = <T extends { id?: string }>(items: T[], prefix: string) =>
+  items.map((item, i) => ({ ...item, id: item.id ?? `${prefix}-${String(i + 1).padStart(3, '0')}` }))
+
 /**
  * Completa los datos guardados por versiones anteriores sin quitar ni cambiar lo existente.
  * Aplicarla varias veces da el mismo resultado.
@@ -28,6 +32,9 @@ function completeUsers(stored: User[] = []): User[] {
 export function completeDatabase(stored: StoredDatabase): Database {
   return {
     ...stored,
+    suppliers: withId(stored.suppliers, 'PV'),
+    campaigns: withId(stored.campaigns, 'CAM'),
+    batches: withId(stored.batches, 'IMP'),
     customers: stored.customers ?? [],
     agreements: stored.agreements ?? [],
     users: completeUsers(stored.users),

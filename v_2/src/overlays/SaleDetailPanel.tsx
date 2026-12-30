@@ -28,7 +28,7 @@ import { autoStages, stageFiles } from '../services/stages'
 import { canSeeDoc, canSeePrices, need, needStage } from '../services/permissions'
 import type { Sale, SaleDoc } from '../types'
 import { dateTimeLabel } from '../utils/dates'
-import { docHref, filesError, readAttachments } from '../utils/files'
+import { docHref, filesError, readAttachments, SALE_FILES } from '../utils/files'
 import { money } from '../utils/format'
 import { formFiles, formValues } from '../utils/forms'
 import { whatsappLink } from '../utils/whatsapp'
@@ -180,7 +180,7 @@ function AdvanceForm({ sale }: { sale: Sale }) {
     // La etapa que se está viendo: si otra persona ya la completó, no se avanza dos veces.
     const values = { ...formValues(form), stage: String(sale.stage) }
     const files = formFiles(form, 'files')
-    const problem = filesError(files)
+    const problem = filesError(files, SALE_FILES)
     if (problem) {
       notify(problem)
       return

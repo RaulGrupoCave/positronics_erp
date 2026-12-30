@@ -8,7 +8,7 @@ import { readShared, runOperation } from '../lib/shared.ts'
 const MAX_OPERATION = 5_500_000
 
 /**
- * Ventas (con sus cobros, facturación y despacho), clientes y convenios.
+ * Todos los datos de la aplicación: ventas, clientes, requerimientos, catálogo, Marketing y configuración.
  * GET entrega lo que el usuario puede ver; POST aplica un cambio y devuelve el resultado.
  */
 export default handle(async (req) => {

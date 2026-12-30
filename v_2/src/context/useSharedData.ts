@@ -10,7 +10,7 @@ const UNAUTHORIZED = 401
 export type SyncState = 'local' | 'loading' | 'ready' | 'failed'
 
 /**
- * Ventas, clientes y convenios del servidor. Se consultan al abrir, cada minuto, al volver a la ventana
+ * Datos del servidor. Se consultan al abrir, cada minuto, al volver a la ventana
  * y después de cada cambio. No se guardan en el navegador.
  */
 export function useSharedData(enabled: boolean, onExpired: () => void) {

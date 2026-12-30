@@ -19,11 +19,25 @@ import {
 import { ROLE } from '../data/users'
 import type { Agreement, Attachment, Customer, Database, Finance, Sale, SaleLine, User } from '../types'
 import { dateLabel, iso } from '../utils/dates'
-import { MAX_FILE_SIZE } from '../utils/files'
+import { isFileAllowed, MAX_FILE_SIZE, SALE_FILES } from '../utils/files'
 import { round } from '../utils/format'
+import { areaHandlers } from './areaOperations'
 import { requestAdjustment, requestError, reviewAdjustment, reviewError } from './adjustments'
 import { customerError, customerFrom, isDuplicate } from './customers'
 import { addCreditReview, agreementError, applyFinance, creditError, financeError } from './finance'
+import {
+  INVALID,
+  isDate,
+  isNewId,
+  isOptionalDate,
+  MISSING,
+  recordError,
+  REPEATED,
+  type Context,
+  type Handler,
+  type OperationInput,
+  type QuoteLineInput,
+} from './operationContext'
 import { addPayment, addPaymentLink, invoiceError, linkError, paymentError, registerInvoice, revokeLink } from './payments'
 import {
   canSeeCosts,
@@ -52,45 +66,14 @@ import { advanceError, advanceSale, autoAdvance, stageFiles } from './stages'
 import { assignableReps, salesReps } from './users'
 
 /**
- * Todo lo que se puede hacer con ventas, clientes y convenios. Es la única forma de cambiarlos:
+ * Todo lo que se puede hacer con los datos de la aplicación. Es la única forma de cambiarlos:
  * la demostración aplica estas reglas en el navegador y, con cuentas reales, las aplica el servidor,
  * que no confía en nada de lo que recibe.
  */
 
-export interface QuoteLineInput {
-  sku: string
-  name: string
-  price: number
-  qty: number
-}
-
-export interface Operation {
+export interface Operation extends OperationInput {
   type: OperationType
-  /** Venta, cliente o convenio. Al crearlo lo propone la pantalla, para no registrarlo dos veces. */
-  id: string
-  /** Versión que se estaba editando; el servidor rechaza el cambio si otra persona guardó después. */
-  rev?: number
-  /** Valores tal como se escriben en el formulario. */
-  values: Record<string, string>
-  lines?: QuoteLineInput[]
-  files?: Attachment[]
 }
-
-interface Context {
-  db: Database
-  user: User
-  op: Operation
-  /** Texto de un campo, sin espacios sobrantes; vacío si no se envió. */
-  get: (key: string) => string
-  /** Importe con dos decimales; no numérico si el texto no es un número. */
-  amount: (key: string) => number
-}
-/** Modifica los datos y devuelve el motivo si no se puede; en ese caso los cambios se descartan. */
-type Handler = (context: Context) => string
-
-const INVALID = 'Hay un dato no válido en el formulario. Revísalo e inténtalo de nuevo.'
-const REPEATED = 'Este registro ya se guardó. Búscalo en la lista antes de crearlo de nuevo.'
-const MISSING = 'Este registro ya no existe.'
 
 /** Etapas en las que puede empezar una venta. */
 export const entryStages = [
@@ -99,10 +82,6 @@ export const entryStages = [
   { stage: SALE_STAGE.quote, label: 'Cotización', prefix: 'COT' },
   { stage: SALE_STAGE.order, label: 'Orden de compra confirmada', prefix: 'OC' },
 ]
-
-const isDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value))
-const isOptionalDate = (value: string) => !value || isDate(value)
-const isNewId = (id: string, prefix: string) => new RegExp(`^${prefix}-[A-Z0-9-]{3,40}$`).test(id)
 
 /** Operación sobre una venta existente: primero el permiso y después la regla. */
 const onSale =
@@ -212,16 +191,13 @@ const linkCustomer = (db: Database, sale: Sale, customer: Customer) => {
   autoAdvance(db, sale)
 }
 
-const saveCustomer: Handler = ({ db, user, op, get }) => {
+const saveCustomer: Handler = (context) => {
+  const { db, user, op, get } = context
   const denied = need(ROLE.sales)(db, user)
   if (denied) return denied
   const old = db.customers.find((c) => c.id === op.id)
-  if (get('create') && old) return REPEATED
-  if (!get('create') && !old) return MISSING
-  if (!old && !isNewId(op.id, 'CLI')) return INVALID
-
   const next = { ...customerFrom(op.values, old), id: op.id }
-  const problem = customerError(next)
+  const problem = recordError(context, !!old, 'CLI') || customerError(next)
   if (problem) return problem
   if (!customerKinds.includes(next.kind) || !salesReps(db, old?.owner).includes(next.owner)) return INVALID
   if (isDuplicate(db, next)) return 'Ya existe un cliente con esta identificación.'
@@ -255,13 +231,11 @@ const saveCredit: Handler = ({ db, user, op, get, amount }) => {
   return problem
 }
 
-const saveAgreement: Handler = ({ db, user, op, get }) => {
+const saveAgreement: Handler = (context) => {
+  const { db, user, op, get } = context
   const denied = need(ROLE.finance)(db, user)
   if (denied) return denied
   const exists = db.agreements.some((a) => a.id === op.id)
-  if (get('create') && exists) return REPEATED
-  if (!get('create') && !exists) return MISSING
-  if (!exists && !isNewId(op.id, 'CON')) return INVALID
   const next: Agreement = {
     id: op.id,
     name: get('name'),
@@ -274,7 +248,7 @@ const saveAgreement: Handler = ({ db, user, op, get }) => {
     terms: get('terms'),
     rules: get('rules'),
   }
-  const problem = agreementError(next)
+  const problem = recordError(context, exists, 'CON') || agreementError(next)
   if (problem) return problem
   if (!agreementTypes.includes(next.type) || !agreementStatuses.includes(next.status) || !isDate(next.until))
     return INVALID
@@ -403,6 +377,7 @@ const advance = onSale([], (sale, { db, user, op, get }) => {
   if (denied) return denied
   if (String(sale.stage) !== get('stage')) return 'La operación ya cambió de etapa.'
   const files = stageFiles[sale.stage] ? (op.files ?? []) : []
+  if (!files.every((f) => isFileAllowed(f.name, SALE_FILES))) return INVALID
   const values = { note: get('note'), credit: !!get('credit'), hasFiles: files.length > 0 }
   const problem = advanceError(db, sale, values)
   if (problem) return problem
@@ -442,6 +417,7 @@ const handlers = {
   'customer-save': saveCustomer,
   'customer-credit': saveCredit,
   'agreement-save': saveAgreement,
+  ...areaHandlers,
 } satisfies Record<string, Handler>
 
 export type OperationType = keyof typeof handlers
@@ -455,9 +431,10 @@ export function applyOperation(db: Database, user: User, op: Operation): string 
 const MAX_TEXT = 5000
 const MAX_FIELDS = 60
 const MAX_LINES = 300
+const MAX_IMPORT_TEXT = 3_000_000
+const MAX_PICKED = 10_000
 /** Un archivo codificado en texto ocupa un tercio más; el margen cubre su encabezado. */
 const MAX_FILE_TEXT = Math.ceil((MAX_FILE_SIZE * 4) / 3) + 300
-const FILE_NAME = /\.(pdf|jpe?g|png|xml)$/i
 const FILE_DATA = /^data:[^,]{0,200};base64,[A-Za-z0-9+/]+=*$/
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -467,11 +444,13 @@ const clean = (value: string) => value.replaceAll('\0', '').slice(0, MAX_TEXT)
 
 /** Lee una petición recibida por el servidor; nulo si no tiene la forma esperada. */
 export function parseOperation(body: Record<string, unknown>): Operation | null {
-  const { type, id, rev, values, lines = [], files = [] } = body
+  const { type, id, rev, values, lines = [], files = [], text = '', picked = [] } = body
   if (typeof type !== 'string' || !Object.hasOwn(handlers, type)) return null
   if (typeof id !== 'string' || !id || id.length > 80 || !isRecord(values)) return null
   if (rev !== undefined && !Number.isInteger(rev)) return null
   if (!Array.isArray(lines) || lines.length > MAX_LINES || !Array.isArray(files)) return null
+  if (typeof text !== 'string' || text.length > MAX_IMPORT_TEXT) return null
+  if (!Array.isArray(picked) || picked.length > MAX_PICKED || picked.some((key) => typeof key !== 'string')) return null
   const entries = Object.entries(values)
   if (entries.length > MAX_FIELDS || entries.some(([, value]) => typeof value !== 'string')) return null
 
@@ -486,7 +465,7 @@ export function parseOperation(body: Record<string, unknown>): Operation | null 
   const attached: Attachment[] = []
   for (const file of files) {
     if (!isRecord(file) || typeof file.name !== 'string' || typeof file.data !== 'string') return null
-    if (!FILE_NAME.test(file.name) || file.name.length > 200) return null
+    if (!isFileAllowed(file.name) || file.name.length > 200) return null
     if (file.data.length > MAX_FILE_TEXT || !FILE_DATA.test(file.data)) return null
     attached.push({ name: clean(file.name), data: file.data })
   }
@@ -497,5 +476,7 @@ export function parseOperation(body: Record<string, unknown>): Operation | null 
     values: Object.fromEntries(entries.map(([key, value]) => [key, clean(String(value))])),
     lines: quoted,
     files: attached,
+    text: text.replaceAll('\0', ''),
+    picked: picked.map(String),
   }
 }

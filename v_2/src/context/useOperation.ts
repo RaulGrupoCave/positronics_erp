@@ -3,7 +3,7 @@ import type { Operation } from '../services/operations'
 import { useErp } from './ErpContext'
 
 /**
- * Envío de un formulario que cambia ventas, clientes o convenios: motivo del error y si está guardando.
+ * Envío de un formulario que cambia los datos: motivo del error y si está guardando.
  * `onProblem` recibe también el motivo, para los formularios que no lo muestran.
  */
 export function useOperation(onProblem?: (problem: string) => void) {
