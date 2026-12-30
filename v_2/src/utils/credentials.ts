@@ -2,6 +2,8 @@
 
 const PROVINCES = 24
 const FOREIGN_REGISTRY = 30
+/** Hay cédulas emitidas con tercer dígito 6 (Gob.EC, incidencia 597); también cumplen el dígito verificador. */
+const MAX_THIRD_DIGIT = 6
 export const PASSWORD_MIN = 10
 export const PASSWORD_MAX = 128
 
@@ -11,7 +13,7 @@ export function isNationalId(value: string): boolean {
   const digits = [...value].map(Number)
   const province = digits[0] * 10 + digits[1]
   if (province < 1 || (province > PROVINCES && province !== FOREIGN_REGISTRY)) return false
-  if (digits[2] > 5) return false
+  if (digits[2] > MAX_THIRD_DIGIT) return false
   const total = digits.slice(0, 9).reduce((acc, digit, i) => {
     const doubled = i % 2 === 0 ? digit * 2 : digit
     return acc + (doubled > 9 ? doubled - 9 : doubled)
