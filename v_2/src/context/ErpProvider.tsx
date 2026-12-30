@@ -1,13 +1,16 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { PrintDocument } from '../components/shared/PrintDocument'
 import { groupOf, PERSONAL_GROUP } from '../data/navigation'
 import { signChanges } from '../services/audit'
+import { applyOperation } from '../services/operations'
 import { canOpenView, visibleData, type Guard } from '../services/permissions'
 import { emptyQuote } from '../services/quotes'
+import { emptyData, insightsFor } from '../services/sharedData'
 import {
   createDatabase,
-  dbKey,
+  deletePriceList,
+  DB_KEY,
   loadCrmView,
   loadDatabase,
   loadOpenGroups,
@@ -25,6 +28,7 @@ import type { Database, Overlay, QuoteDraft, ReqArea, ReqViewMode, Sale, SaleDoc
 import { currentMonth } from '../utils/dates'
 import { ErpContext, type ErpContextValue } from './ErpContext'
 import { useSession } from './SessionContext'
+import { useSharedData } from './useSharedData'
 
 const TOAST_MS = 3800
 
@@ -32,18 +36,25 @@ export function ErpProvider({ children }: { children: ReactNode }) {
   const session = useSession()
   /** Con cuentas reales, los usuarios y quién está usando la aplicación los decide el servidor. */
   const real = !session.demo
-  const [localData, setAllData] = useState(() => loadDatabase(real))
+  const [localData, setAllData] = useState(() => (real ? emptyData() : loadDatabase()))
   // Última versión de la base: evita perder cambios tras operaciones asíncronas (lectura de archivos).
   const latestDb = useRef(localData)
   const serverUsers = session.users
+  const { refresh: refreshSession } = session
+  const onExpired = useCallback(() => void refreshSession(), [refreshSession])
+  const shared = useSharedData(real, onExpired)
   const allData = useMemo(
-    () => (real ? { ...localData, users: serverUsers } : localData),
-    [real, localData, serverUsers],
+    (): Database => (real ? { ...shared.data, users: serverUsers } : localData),
+    [real, localData, serverUsers, shared.data],
   )
   const [userId, setUserId] = useState(loadUserId)
   const account = real ? (serverUsers.find((u) => u.id === session.account?.id) ?? session.account) : null
   const user = account ?? currentUser(allData, userId)
   const db = useMemo(() => visibleData(allData, user), [allData, user])
+  const insights = useMemo(
+    () => (real ? shared.data.insights : insightsFor(allData, user)),
+    [real, shared.data, allData, user],
+  )
 
   const [view, setView] = useState<ViewId>('dashboard')
   const [visit, setVisit] = useState(0)
@@ -69,6 +80,11 @@ export function ErpProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.theme = theme
   }, [theme])
 
+  // Copia de la hoja de precios que guardaba una versión anterior: se vuelve a leer al cotizar.
+  useEffect(() => {
+    if (real) deletePriceList()
+  }, [real])
+
   const hasOverlay = overlay !== null
   useEffect(() => {
     document.body.style.overflow = hasOverlay ? 'hidden' : ''
@@ -80,9 +96,9 @@ export function ErpProvider({ children }: { children: ReactNode }) {
       setOverlay(null)
       setSidebarOpen(false)
     }
-    // Sincroniza los cambios hechos en otra pestaña.
+    // En la demostración, sincroniza los cambios hechos en otra pestaña.
     const onStorage = (e: StorageEvent) => {
-      const next = e.key === dbKey(real) ? parseDatabase(e.newValue) : null
+      const next = !real && e.key === DB_KEY ? parseDatabase(e.newValue) : null
       if (!next) return
       latestDb.current = next
       setAllData(next)
@@ -104,7 +120,7 @@ export function ErpProvider({ children }: { children: ReactNode }) {
   const commit = (next: Database, message: string) => {
     latestDb.current = next
     setAllData(next)
-    notify(saveDatabase(next, real) ? message : 'No se pudo guardar: espacio local insuficiente.')
+    notify(saveDatabase(next) ? message : 'No se pudo guardar: espacio local insuficiente.')
   }
 
   const updateGroups = (groups: string[]) => {
@@ -128,8 +144,26 @@ export function ErpProvider({ children }: { children: ReactNode }) {
   const value: ErpContextValue = {
     db,
     allData,
+    insights,
+    sync: shared.sync,
+    refreshShared: shared.refresh,
+    run: async (operation, message) => {
+      if (real) {
+        const problem = await shared.send(operation)
+        if (!problem) notify(message)
+        return problem
+      }
+      const latest = latestDb.current
+      const draft = structuredClone(latest)
+      const problem = applyOperation(draft, user, operation)
+      if (problem) return problem
+      signChanges(latest, draft, user)
+      commit(draft, message)
+      return ''
+    },
     save: (guard, mutate, message) => {
-      const latest = real ? { ...latestDb.current, users: serverUsers } : latestDb.current
+      if (real) return false
+      const latest = latestDb.current
       const problem = guard(latest, user)
       if (problem) {
         notify(problem)

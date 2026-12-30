@@ -13,33 +13,34 @@ import {
   Timeline,
 } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { useOperation } from '../context/useOperation'
 import { REQ_STAGE, reqStages, UNASSIGNED } from '../data/constants'
+import type { Operation } from '../services/operations'
 import { isOpen } from '../services/requirements'
-import { addLog } from '../services/sales'
 import { ownerOptions } from '../services/users'
 import { authorName } from '../services/audit'
-import { managesArea, needRequestAdvance, needRequestComment, type Guard } from '../services/permissions'
+import { managesArea, needRequestAdvance, needRequestComment } from '../services/permissions'
 import type { Requirement } from '../types'
-import { dateLabel, daysSince, iso, stamp } from '../utils/dates'
-import { readAttachments, tooLarge } from '../utils/files'
+import { dateLabel, daysSince } from '../utils/dates'
+import { docHref, filesError, readAttachments } from '../utils/files'
 import { formFiles, formValues } from '../utils/forms'
 
+/** Guarda un cambio y vuelve a abrir el requerimiento; si no se puede, avisa y conserva lo escrito. */
 function useUpdateRequest(id: string) {
-  const { save, openOverlay } = useErp()
-  return (guard: Guard, mutate: (request: Requirement) => void, message: string) => {
-    save(guard, (draft) => {
-      const request = draft.requests.find((r) => r.id === id)
-      if (request) mutate(request)
-    }, message)
-    openOverlay({ type: 'req-detail', id })
+  const { notify, openOverlay } = useErp()
+  const { busy, submit } = useOperation(notify)
+  const update = async (operation: Omit<Operation, 'id'>, message: string) => {
+    if (await submit({ ...operation, id }, message)) openOverlay({ type: 'req-detail', id })
   }
+  return { busy, update }
 }
 
 function AdvanceForm({ request }: { request: Requirement }) {
-  const { db, user, notify } = useErp()
+  const { db, user } = useErp()
   const assigns = managesArea(user, request.to)
-  const guard = needRequestAdvance(request.id)
-  const update = useUpdateRequest(request.id)
+  const { busy, update } = useUpdateRequest(request.id)
+  // La etapa que se está viendo: si otra persona ya la completó, no se avanza dos veces.
+  const stage = String(request.stage)
   const submitLabel =
     request.stage === REQ_STAGE.finalApproval
       ? 'Aprobar y cerrar'
@@ -49,39 +50,11 @@ function AdvanceForm({ request }: { request: Requirement }) {
 
   const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const values = formValues(e.currentTarget)
-    const { due, comment } = values
-    // Solo la gerencia cambia al responsable; para los demás el campo está bloqueado.
-    const owner = assigns ? values.owner : request.owner || UNASSIGNED
-    if (request.stage === REQ_STAGE.assignment && owner === UNASSIGNED) {
-      notify('Asigna un responsable antes de ejecutar.')
-      return
-    }
-    if (due !== request.due && !comment.trim()) {
-      notify('Justifica el cambio de fecha comprometida.')
-      return
-    }
-    update(guard, (r) => {
-      r.requestedDue = r.requestedDue || r.due
-      if (due !== r.due) addLog(r, `Deadline modificado: ${dateLabel(r.due)} → ${dateLabel(due)}`)
-      r.owner = owner === UNASSIGNED ? '' : owner
-      r.due = due
-      r.stage = Math.min(REQ_STAGE.delivered, r.stage + 1)
-      if (r.stage === REQ_STAGE.execution) r.startedAt = stamp()
-      if (r.stage === REQ_STAGE.delivered) {
-        r.closed = iso()
-        r.closedAt = stamp()
-      }
-      addLog(r, `Avanzó a ${reqStages[r.stage]}${comment ? ` · ${comment}` : ''}`)
-    }, 'Actividad actualizada.')
+    void update({ type: 'request-advance', values: { ...formValues(e.currentTarget), stage } }, 'Actividad actualizada.')
   }
 
   const requestCorrections = () =>
-    update(guard, (r) => {
-      r.stage = REQ_STAGE.execution
-      r.corrections = (r.corrections ?? 0) + 1
-      addLog(r, 'Corrección solicitada. Vuelve a ejecución.')
-    }, 'Corrección registrada.')
+    void update({ type: 'request-correct', values: { stage } }, 'Corrección registrada.')
 
   return (
     <form onSubmit={onSubmit}>
@@ -97,11 +70,11 @@ function AdvanceForm({ request }: { request: Requirement }) {
         <TextAreaField label="Comentario de avance / aprobación" name="comment" />
       </div>
       <div className="actions gap">
-        <Button variant="primary" type="submit">
+        <Button variant="primary" type="submit" disabled={busy}>
           {submitLabel}
         </Button>
         {request.stage === REQ_STAGE.review && (
-          <Button icon="edit" onClick={requestCorrections}>
+          <Button icon="edit" disabled={busy} onClick={requestCorrections}>
             Solicitar correcciones
           </Button>
         )}
@@ -112,24 +85,21 @@ function AdvanceForm({ request }: { request: Requirement }) {
 
 function NoteForm({ request }: { request: Requirement }) {
   const { notify } = useErp()
-  const update = useUpdateRequest(request.id)
+  const { busy, update } = useUpdateRequest(request.id)
 
   const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     const form = e.currentTarget
-    const note = formValues(form).note.trim()
+    const values = formValues(form)
     const files = formFiles(form, 'attachments')
-    if (!note && !files.length) return
-    if (tooLarge(files)) {
-      notify('Cada archivo debe pesar menos de 750 KB en esta demo.')
+    if (!values.note.trim() && !files.length) return
+    const problem = filesError(files)
+    if (problem) {
+      notify(problem)
       return
     }
     try {
-      const attachments = await readAttachments(files)
-      update(needRequestComment(request.id), (r) => {
-        r.attachments = [...(r.attachments ?? []), ...attachments]
-        addLog(r, note || 'Archivo adjuntado.')
-      }, 'Actividad registrada.')
+      await update({ type: 'request-comment', values, files: await readAttachments(files) }, 'Actividad registrada.')
     } catch {
       notify('No se pudieron leer los archivos adjuntos.')
     }
@@ -139,7 +109,7 @@ function NoteForm({ request }: { request: Requirement }) {
     <form className="formgrid" onSubmit={onSubmit}>
       <TextAreaField label="Nuevo comentario" name="note" />
       <FileField label="Archivo o entregable" name="attachments" />
-      <Button variant="wide" type="submit">
+      <Button variant="wide" type="submit" disabled={busy}>
         Registrar comentario y adjuntos
       </Button>
     </form>
@@ -184,7 +154,7 @@ export function ReqDetailPanel({ id }: { id: string }) {
       <PanelSection title="Archivos y entregables">
         {attachments.map((a, i) => (
           <RowLine key={i} label={a.name}>
-            <a className="btn small" href={a.data} download={a.name}>
+            <a className="btn small" href={docHref(a)} download={a.name}>
               Descargar
             </a>
           </RowLine>

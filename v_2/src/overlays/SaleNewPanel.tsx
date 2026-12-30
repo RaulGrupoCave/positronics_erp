@@ -1,23 +1,14 @@
-import { useRef, type SubmitEvent } from 'react'
+import { useRef, useState, type SubmitEvent } from 'react'
 import { CustomerSelect } from '../components/shared/CustomerSelect'
 import { Button, Field, Panel, SelectField, TextAreaField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
-import { channels, SALE_STAGE } from '../data/constants'
-import { canSeeCosts, needOwnSale } from '../services/permissions'
-import { completeCustomers } from '../services/customers'
-import { addDoc, addLog, newSaleRecords, setCustomer } from '../services/sales'
+import { useOperation } from '../context/useOperation'
+import { channels } from '../data/constants'
+import { entryStages } from '../services/operations'
+import { canSeeCosts } from '../services/permissions'
 import { assignableReps } from '../services/users'
-import type { Sale } from '../types'
-import { iso } from '../utils/dates'
-import { uid } from '../utils/format'
+import { uid, uidSeed } from '../utils/format'
 import { formValues } from '../utils/forms'
-
-const entryStages = [
-  { stage: SALE_STAGE.prospect, label: 'Prospección', prefix: 'PRO' },
-  { stage: SALE_STAGE.visits, label: 'Visitas y reuniones', prefix: 'PRO' },
-  { stage: SALE_STAGE.quote, label: 'Cotización', prefix: 'COT' },
-  { stage: SALE_STAGE.order, label: 'Orden de compra confirmada', prefix: 'OC' },
-]
 
 interface SaleNewPanelProps {
   customerId?: string
@@ -26,7 +17,10 @@ interface SaleNewPanelProps {
 }
 
 export function SaleNewPanel({ customerId, draft = {} }: SaleNewPanelProps) {
-  const { db, user, save, notify, openOverlay } = useErp()
+  const { db, user, openOverlay } = useErp()
+  const { error, busy, submit } = useOperation()
+  // El mismo identificador en cada intento: si falla la conexión, la venta no se registra dos veces.
+  const [seed] = useState(uidSeed)
   const form = useRef<HTMLFormElement>(null)
   const selected = customerId ?? draft.customerId ?? ''
   const customerOwner = db.customers.find((c) => c.id === selected)?.owner
@@ -36,36 +30,12 @@ export function SaleNewPanel({ customerId, draft = {} }: SaleNewPanelProps) {
     openOverlay({ type: 'customer-form', back: { to: 'sale-new', draft: formValues(form.current) } })
   }
 
-  const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     const values = formValues(e.currentTarget)
-    const customer = completeCustomers(db).find((c) => c.id === values.customerId)
-    if (!customer) {
-      notify('Registra o selecciona un cliente completo.')
-      return
-    }
     const entry = entryStages.find((s) => String(s.stage) === values.entry) ?? entryStages[0]
-    const sale: Sale = {
-      id: uid(entry.prefix),
-      client: customer.name,
-      channel: values.channel,
-      owner: values.owner,
-      stage: entry.stage,
-      amount: Number(values.amount),
-      cost: Number(values.cost ?? 0),
-      paid: 0,
-      docs: [],
-      created: iso(),
-      targetDate: values.targetDate,
-      lines: [],
-      log: [],
-      ...newSaleRecords(),
-    }
-    setCustomer(sale, customer)
-    if (entry.stage === SALE_STAGE.order) addDoc(sale, 'Orden de compra')
-    if (values.note) addLog(sale, values.note)
-    if (save(needOwnSale(sale.owner), (data) => data.sales.unshift(sale), 'Operación registrada.'))
-      openOverlay({ type: 'sale-detail', id: sale.id })
+    const id = uid(entry.prefix, seed)
+    if (await submit({ type: 'sale-new', id, values }, 'Operación registrada.')) openOverlay({ type: 'sale-detail', id })
   }
 
   return (
@@ -120,8 +90,13 @@ export function SaleNewPanel({ customerId, draft = {} }: SaleNewPanelProps) {
           <Field label="Fecha objetivo (opcional)" name="targetDate" type="date" defaultValue={draft.targetDate} />
           <TextAreaField label="Observaciones" name="note" defaultValue={draft.note} />
         </div>
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
         <div className="actions gap">
-          <Button variant="primary" type="submit">
+          <Button variant="primary" type="submit" disabled={busy}>
             Registrar operación
           </Button>
         </div>

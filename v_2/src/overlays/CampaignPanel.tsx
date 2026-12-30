@@ -1,30 +1,22 @@
-import type { SubmitEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { Button, Field, Panel, SelectField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
-import { ROLE } from '../data/users'
-import { need } from '../services/permissions'
-import type { Campaign } from '../types'
+import { useOperation } from '../context/useOperation'
+import { campaignPlatforms } from '../data/constants'
+import { uid } from '../utils/format'
 import { formValues } from '../utils/forms'
 
-export function CampaignPanel({ index }: { index?: number }) {
-  const { db, save, closeOverlay } = useErp()
-  const campaign = index === undefined ? undefined : db.campaigns[index]
+export function CampaignPanel({ id }: { id?: string }) {
+  const { db, closeOverlay } = useErp()
+  const { error, busy, submit } = useOperation()
+  const campaign = db.campaigns.find((c) => c.id === id)
+  const [rev] = useState(campaign?.rev)
+  const [newId] = useState(() => uid('CAM'))
 
-  const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const values = formValues(e.currentTarget)
-    const next: Campaign = {
-      name: values.name,
-      platform: values.platform,
-      spend: Number(values.spend),
-      leads: Number(values.leads),
-      sales: Number(values.sales),
-    }
-    save(need(ROLE.marketing), (draft) => {
-      if (index === undefined) draft.campaigns.push(next)
-      else draft.campaigns[index] = next
-    }, 'Campaña guardada.')
-    closeOverlay()
+    const values = { ...formValues(e.currentTarget), create: campaign ? '' : '1' }
+    if (await submit({ type: 'campaign-save', id: id ?? newId, rev, values }, 'Campaña guardada.')) closeOverlay()
   }
 
   return (
@@ -38,7 +30,7 @@ export function CampaignPanel({ index }: { index?: number }) {
           <SelectField
             label="Plataforma"
             name="platform"
-            options={['Meta Ads', 'Google Ads', 'TikTok Ads', 'Otros']}
+            options={campaignPlatforms}
             defaultValue={campaign?.platform}
           />
           <Field
@@ -69,8 +61,13 @@ export function CampaignPanel({ index }: { index?: number }) {
             defaultValue={campaign?.sales ?? 0}
           />
         </div>
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
         <div className="actions gap">
-          <Button variant="primary" type="submit">
+          <Button variant="primary" type="submit" disabled={busy}>
             Guardar campaña
           </Button>
         </div>

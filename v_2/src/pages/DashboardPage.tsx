@@ -9,7 +9,7 @@ import { canSeeCosts, canSeePrices, hasRole } from '../services/permissions'
 import { isStale, margin } from '../services/catalog'
 import { customerError } from '../services/customers'
 import { hasPendingCost } from '../services/quotes'
-import { ALERT_KIND, saleAlerts } from '../services/saleAlerts'
+import { ALERT_KIND } from '../services/saleAlerts'
 import { reqStats } from '../services/requirements'
 import {
   confirmedSales,
@@ -27,7 +27,7 @@ import { money, num, sum } from '../utils/format'
 const channelTones = [undefined, 'gray', 'light', undefined] as const
 
 export function DashboardPage() {
-  const { db, allData, user, canView } = useErp()
+  const { db, insights, user, canView } = useErp()
   const showSales = canSeePrices(user) && hasRole(user, ROLE.sales, ROLE.purchases, ROLE.finance)
   const showCosts = canSeeCosts(user)
   const sales = confirmedSales(db.sales)
@@ -43,7 +43,7 @@ export function DashboardPage() {
   const attributed = sum(db.campaigns, (c) => c.sales)
   const requirements = reqStats(db.requests.filter((r) => concernsUser(user, r)))
   const alerts = db.alerts.filter((a) => !a.read)
-  const salesNotices = saleAlerts(allData, user)
+  const salesNotices = insights.notices.filter((n) => n.listed)
   const noticeCount = (kind: string) => salesNotices.filter((a) => a.kind === kind).length
 
   return (

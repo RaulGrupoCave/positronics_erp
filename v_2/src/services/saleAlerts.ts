@@ -12,7 +12,7 @@ export const ALERT_KIND = {
   duplicate: 'Posible duplicado',
 } as const
 
-export interface SaleAlert {
+interface SaleAlert {
   kind: (typeof ALERT_KIND)[keyof typeof ALERT_KIND]
   sale: Sale
   message: string
@@ -79,7 +79,7 @@ function duplicateAlert(db: Database, user: User, sale: Sale): SaleAlert | undef
 }
 
 /** Avisos de una venta para el usuario. `db` debe tener todas las ventas, también las que él no ve. */
-export function alertsOf(db: Database, user: User, sale: Sale): SaleAlert[] {
+function alertsOf(db: Database, user: User, sale: Sale): SaleAlert[] {
   if (!isActive(sale) || !canSeeSale(user, sale)) return []
   const sells = hasRole(user, ROLE.sales)
   const alerts: (SaleAlert | undefined)[] = []
@@ -97,7 +97,7 @@ export function alertsOf(db: Database, user: User, sale: Sale): SaleAlert[] {
 }
 
 /** Avisos de todas las ventas del usuario, primero los urgentes. Cada duplicado aparece una vez, en la venta más nueva. */
-export function saleAlerts(db: Database, user: User): SaleAlert[] {
+function saleAlerts(db: Database, user: User): SaleAlert[] {
   // Las ventas nuevas se guardan al principio de la lista.
   const hasNewer = (sale: Sale) =>
     duplicatesOf(db, sale).some((s) => canSeeSale(user, s) && db.sales.indexOf(s) < db.sales.indexOf(sale))
@@ -105,4 +105,27 @@ export function saleAlerts(db: Database, user: User): SaleAlert[] {
     .flatMap((sale) => alertsOf(db, user, sale))
     .filter((a) => a.kind !== ALERT_KIND.duplicate || !hasNewer(a.sale))
     .sort((a, b) => Number(b.urgent) - Number(a.urgent))
+}
+
+/** Aviso sin los datos de la venta, para enviarlo desde el servidor. */
+export interface SaleNotice extends Omit<SaleAlert, 'sale'> {
+  saleId: string
+  /** Figura en la bandeja; un duplicado repetido solo se muestra dentro de su venta. */
+  listed: boolean
+}
+
+/** Avisos del usuario, primero los urgentes. `db` debe tener todas las ventas, también las que él no ve. */
+export function saleNotices(db: Database, user: User): SaleNotice[] {
+  const listed = saleAlerts(db, user)
+  const key = ({ kind, sale }: SaleAlert) => `${kind}|${sale.id}`
+  const shown = new Set(listed.map(key))
+  const rest = db.sales.flatMap((sale) => alertsOf(db, user, sale)).filter((a) => !shown.has(key(a)))
+  const toNotice = (isListed: boolean) => (alert: SaleAlert): SaleNotice => ({
+    kind: alert.kind,
+    saleId: alert.sale.id,
+    message: alert.message,
+    urgent: alert.urgent,
+    listed: isListed,
+  })
+  return [...listed.map(toNotice(true)), ...rest.map(toNotice(false))]
 }

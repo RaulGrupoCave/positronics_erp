@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react'
 import { Button, Panel, PanelSection } from '../components/ui'
 import { useErp } from '../context/ErpContext'
-import { ROLE } from '../data/users'
-import { need } from '../services/permissions'
+import { useOperation } from '../context/useOperation'
 import { providerCsv } from '../services/catalog'
 import type { ProviderRequest } from '../types'
 import { dateLabel } from '../utils/dates'
@@ -12,7 +11,8 @@ const buildMessage = (r: ProviderRequest) =>
   `Hola, ${r.supplier}.\n\n${r.message}\nFecha requerida: ${dateLabel(r.due)}.\n\nGracias,\nCompras | POSI ERP`
 
 function PackageContent({ request }: { request: ProviderRequest }) {
-  const { db, save, notify, closeOverlay } = useErp()
+  const { db, notify, closeOverlay } = useErp()
+  const { busy, submit } = useOperation(notify)
   const [message, setMessage] = useState(() => buildMessage(request))
   const messageRef = useRef<HTMLTextAreaElement>(null)
   const email = db.suppliers.find((s) => s.name === request.supplier)?.email
@@ -27,12 +27,9 @@ function PackageContent({ request }: { request: ProviderRequest }) {
     }
   }
 
-  const markAsSent = () => {
-    save(need(ROLE.purchases), (draft) => {
-      const saved = draft.providerRequests.find((r) => r.id === request.id)
-      if (saved) saved.status = 'Enviado manualmente'
-    }, 'Envío manual registrado.')
-    closeOverlay()
+  const markAsSent = async () => {
+    const operation = { type: 'supplier-request-sent', id: request.id, values: {} } as const
+    if (await submit(operation, 'Envío manual registrado.')) closeOverlay()
   }
 
   return (
@@ -72,7 +69,7 @@ function PackageContent({ request }: { request: ProviderRequest }) {
           Adjunta el CSV descargado antes de enviar el correo o WhatsApp. Puedes marcar el envío manualmente después.
         </p>
         <div className="actions gap">
-          <Button variant="primary" icon="check" onClick={markAsSent}>
+          <Button variant="primary" icon="check" disabled={busy} onClick={markAsSent}>
             Registrar envío manual
           </Button>
         </div>

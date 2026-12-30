@@ -1,16 +1,13 @@
 import { useErp } from '../../context/ErpContext'
-import { ROLE } from '../../data/users'
-import { need } from '../../services/permissions'
+import { useOperation } from '../../context/useOperation'
 import { money, num } from '../../utils/format'
 import { Button, DataTable, Flag, MainCell } from '../ui'
 
 export function CostAlertsTable() {
-  const { db, save } = useErp()
+  const { db, notify } = useErp()
+  const { busy, submit } = useOperation(notify)
   const markAsRead = (id: string) =>
-    save(need(ROLE.purchases), (draft) => {
-      const alert = draft.alerts.find((a) => a.id === id)
-      if (alert) alert.read = true
-    }, 'Cambio marcado como revisado.')
+    submit({ type: 'alert-read', id, values: {} }, 'Cambio marcado como revisado.')
 
   return (
     <DataTable
@@ -32,7 +29,7 @@ export function CostAlertsTable() {
             a.read ? (
               <Flag color="green">Revisado</Flag>
             ) : (
-              <Button variant="small" onClick={() => markAsRead(a.id)}>
+              <Button variant="small" disabled={busy} onClick={() => markAsRead(a.id)}>
                 Revisar
               </Button>
             ),

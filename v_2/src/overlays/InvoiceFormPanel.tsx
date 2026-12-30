@@ -2,21 +2,19 @@ import { useState, type SubmitEvent } from 'react'
 import { CustomerCard } from '../components/shared/CustomerCard'
 import { Button, Field, FileField, KeyValue, Panel, SelectField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
-import { ROLE } from '../data/users'
-import { needSale } from '../services/permissions'
-import { invoiceBlock, invoiceError, registerInvoice } from '../services/payments'
+import { useOperation } from '../context/useOperation'
+import { invoiceBlock } from '../services/payments'
 import { hasInvoice, INVOICE_ATTACHED, INVOICE_REQUESTED, saleCustomer } from '../services/sales'
-import { autoAdvance } from '../services/stages'
 import { dateTimeLabel } from '../utils/dates'
-import { readAttachments, tooLarge } from '../utils/files'
+import { filesError, readAttachments, SALE_FILES } from '../utils/files'
 import { money } from '../utils/format'
 import { formFiles, formValues } from '../utils/forms'
 
 export function InvoiceFormPanel({ saleId }: { saleId: string }) {
-  const { db, save, notify, openOverlay } = useErp()
+  const { db, openOverlay } = useErp()
   const sale = db.sales.find((s) => s.id === saleId)
   const [status, setStatus] = useState(sale?.invoice ? INVOICE_ATTACHED : INVOICE_REQUESTED)
-  const [error, setError] = useState('')
+  const { error, setError, busy, submit } = useOperation()
   if (!sale) return null
   const { invoice } = sale
   const attaching = status === INVOICE_ATTACHED
@@ -28,27 +26,16 @@ export function InvoiceFormPanel({ saleId }: { saleId: string }) {
     const form = e.currentTarget
     const values = { status, reference: formValues(form).reference }
     const files = formFiles(form, 'file')
-    const problem =
-      invoiceError(db, sale, values, files[0]?.name) ||
-      (tooLarge(files) ? 'En la demo, cada adjunto debe pesar menos de 750 KB.' : '')
+    const problem = filesError(files, SALE_FILES)
     if (problem) {
       setError(problem)
       return
     }
 
     try {
-      const [file] = await readAttachments(files)
-      // La lectura del archivo es asíncrona: se valida otra vez con los datos más recientes.
-      let conflict = ''
-      save(needSale(saleId, ROLE.finance), (draft) => {
-        const target = draft.sales.find((s) => s.id === saleId)
-        conflict = target ? invoiceError(draft, target, values, file?.name) : 'La operación ya no existe.'
-        if (!target || conflict) return
-        registerInvoice(draft, target, values, file)
-        autoAdvance(draft, target)
-      }, 'Registro de facturación guardado.')
-      if (conflict) notify(conflict)
-      openOverlay({ type: 'sale-detail', id: saleId })
+      const operation = { type: 'sale-invoice', id: saleId, values, files: await readAttachments(files) } as const
+      if (await submit(operation, 'Registro de facturación guardado.'))
+        openOverlay({ type: 'sale-detail', id: saleId })
     } catch {
       setError('No se pudo leer el archivo adjunto.')
     }
@@ -95,7 +82,7 @@ export function InvoiceFormPanel({ saleId }: { saleId: string }) {
             </p>
           )}
           <div className="actions gap">
-            <Button variant="primary" type="submit">
+            <Button variant="primary" type="submit" disabled={busy}>
               {attaching ? 'Registrar comprobante' : 'Registrar solicitud'}
             </Button>
           </div>

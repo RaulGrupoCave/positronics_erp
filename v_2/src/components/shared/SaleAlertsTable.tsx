@@ -1,10 +1,15 @@
 import { stages } from '../../data/constants'
-import type { SaleAlert } from '../../services/saleAlerts'
+import { useErp } from '../../context/ErpContext'
 import { DataTable, Flag, MainCell } from '../ui'
 import { OpenButton } from './Access'
 
 /** Cotizaciones por vencer, ventas detenidas y posibles duplicados. */
-export function SaleAlertsTable({ alerts }: { alerts: SaleAlert[] }) {
+export function SaleAlertsTable() {
+  const { db, insights } = useErp()
+  const alerts = insights.notices.flatMap((notice) => {
+    const sale = db.sales.find((s) => s.id === notice.saleId)
+    return notice.listed && sale ? [{ ...notice, sale }] : []
+  })
   if (!alerts.length) return <p className="secondary">No hay avisos de ventas.</p>
   return (
     <DataTable

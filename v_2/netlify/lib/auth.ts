@@ -17,7 +17,7 @@ export interface Account extends User {
   mustChangePassword: boolean
 }
 
-interface UserRow {
+export interface UserRow {
   id: string
   national_id: string
   name: string

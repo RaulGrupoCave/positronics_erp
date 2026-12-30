@@ -15,7 +15,7 @@ import { formValues } from '../utils/forms'
 const UNAUTHORIZED = 401
 
 export function UserFormPanel({ id }: { id?: string }) {
-  const { db, user: me, save, quote, setQuote, closeOverlay } = useErp()
+  const { db, user: me, save, refreshShared, notify, quote, setQuote, closeOverlay } = useErp()
   const session = useSession()
   const { demo } = session
   const [active, inactive] = userStatuses(demo)
@@ -25,9 +25,7 @@ export function UserFormPanel({ id }: { id?: string }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  /** Actualiza los datos de este navegador: la ficha en la demostración y el nombre del responsable. */
-  const applyLocally = (next: User, message: string) => {
-    save(needCoordinator, (draft) => saveUser(draft, next), message)
+  const finish = (next: User) => {
     // La cotización en curso no forma parte de los datos guardados: se ajusta aparte.
     if (user && quote.owner === user.name) {
       const available = next.active && next.department === 'Comercial'
@@ -57,7 +55,8 @@ export function UserFormPanel({ id }: { id?: string }) {
       return
     }
     if (demo) {
-      applyLocally(next, 'Usuario (demo) guardado.')
+      save(needCoordinator, (draft) => saveUser(draft, next), 'Usuario (demo) guardado.')
+      finish(next)
       return
     }
     // El servidor vuelve a comprobar el permiso y las reglas, y asigna el identificador de la cuenta nueva.
@@ -70,7 +69,10 @@ export function UserFormPanel({ id }: { id?: string }) {
       return
     }
     session.setUsers(result.data.users)
-    applyLocally(result.data.user, 'Usuario guardado.')
+    notify('Usuario guardado.')
+    finish(result.data.user)
+    // Si cambió el nombre, el servidor actualiza también el responsable de su trabajo.
+    void refreshShared()
   }
 
   return (

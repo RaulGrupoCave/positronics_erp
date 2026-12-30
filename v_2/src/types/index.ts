@@ -1,3 +1,6 @@
+/** Número de veces que se guardó un registro compartido. Lo pone el servidor; no existe en la demostración. */
+export type Revision = number
+
 export interface LogEntry {
   at: string
   msg: string
@@ -8,6 +11,13 @@ export interface LogEntry {
 export interface Attachment {
   name: string
   data: string
+}
+
+/** Archivo de un requerimiento: con su contenido en la demostración o su identificador en el servidor. */
+export interface RequestFile {
+  name: string
+  data?: string
+  file?: string
 }
 
 export interface ProductValues {
@@ -25,6 +35,7 @@ export interface PriceChange {
 
 export interface Product extends ProductValues {
   id: string
+  rev?: Revision
   sku: string
   name: string
   cat: string
@@ -34,6 +45,8 @@ export interface Product extends ProductValues {
 }
 
 export interface Supplier {
+  id: string
+  rev?: Revision
   name: string
   email: string
   contact: string
@@ -59,7 +72,7 @@ export interface Requirement {
   priority: string
   description: string
   corrections?: number
-  attachments?: Attachment[]
+  attachments?: RequestFile[]
   log: LogEntry[]
   /** Identificador del usuario que lo solicitó. */
   createdBy?: string
@@ -118,6 +131,7 @@ export interface Credit extends CreditReview {
 
 export interface Customer {
   id: string
+  rev?: Revision
   kind: string
   /** Código del tipo de identificación; ver idTypes en data/constants. */
   idType: string
@@ -138,6 +152,7 @@ export interface Customer {
 
 export interface Agreement {
   id: string
+  rev?: Revision
   name: string
   /** Identificador del cliente empresarial. */
   company: string
@@ -240,7 +255,10 @@ export interface DocSnapshot {
 export interface SaleDoc {
   name: string
   type: string
+  /** Contenido del adjunto; solo en la demostración, donde no hay servidor. */
   data?: string
+  /** Identificador del adjunto guardado en el servidor. */
+  file?: string
   filename?: string
   version?: number
   snapshot?: DocSnapshot
@@ -255,6 +273,7 @@ export interface SaleActivity {
 
 export interface Sale {
   id: string
+  rev?: Revision
   client: string
   /** Cédula de operaciones anteriores a las fichas de cliente; solo sirve para prellenarlas. */
   clientId?: string
@@ -303,6 +322,8 @@ export interface Post {
 }
 
 export interface Campaign {
+  id: string
+  rev?: Revision
   name: string
   platform: string
   spend: number
@@ -323,6 +344,7 @@ export interface CostAlert {
 }
 
 export interface ImportBatch {
+  id: string
   date: string
   source: string
   updated: number
@@ -343,6 +365,7 @@ export interface ProviderRequest {
 }
 
 export interface Settings {
+  rev?: Revision
   days: number
   threshold: number
   margin: number
@@ -384,9 +407,19 @@ export interface Database {
 type SaleAdditions = 'versions' | 'finance' | 'links' | 'payments' | 'adjustments'
 export type StoredSale = Omit<Sale, SaleAdditions> & Partial<Pick<Sale, SaleAdditions>>
 
+type WithoutId<T extends { id: string }> = Omit<T, 'id'> & { id?: string }
+
 /** Base guardada por cualquier versión: puede no tener los datos añadidos después. */
-export type StoredDatabase = Omit<Database, 'sales' | 'customers' | 'agreements' | 'users'> &
-  Partial<Pick<Database, 'customers' | 'agreements' | 'users'>> & { sales: StoredSale[] }
+export type StoredDatabase = Omit<
+  Database,
+  'sales' | 'customers' | 'agreements' | 'users' | 'suppliers' | 'campaigns' | 'batches'
+> &
+  Partial<Pick<Database, 'customers' | 'agreements' | 'users'>> & {
+    sales: StoredSale[]
+    suppliers: WithoutId<Supplier>[]
+    campaigns: WithoutId<Campaign>[]
+    batches: WithoutId<ImportBatch>[]
+  }
 
 export type Theme = 'light' | 'dark'
 
@@ -441,6 +474,8 @@ export type ReqArea = 'Marketing' | 'Tecnología'
 export interface QuoteDraft {
   /** Operación que se está revisando; vacío si la cotización es nueva. */
   reviseId: string
+  /** Versión de esa operación al empezar a revisarla. */
+  reviseRev?: number
   /** Identificación escrita en el buscador. */
   taxId: string
   /** Ficha seleccionada; vacío si todavía no hay ninguna. */
@@ -487,6 +522,6 @@ export type Overlay =
   | { type: 'adjustment-detail'; saleId: string; id: string }
   | { type: 'post-new' }
   | { type: 'post-detail'; id: string }
-  | { type: 'campaign'; index?: number }
+  | { type: 'campaign'; id?: string }
   | { type: 'user-form'; id?: string }
   | { type: 'password-form' }

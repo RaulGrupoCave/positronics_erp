@@ -7,7 +7,7 @@ import { initials } from '../../utils/format'
 import { Icon } from '../ui'
 
 export function Header() {
-  const { allData, user, view, theme, toggleTheme, navigate, sidebarOpen, setSidebarOpen } = useErp()
+  const { allData, insights, user, view, theme, toggleTheme, navigate, sidebarOpen, setSidebarOpen } = useErp()
   const { demo } = useSession()
   const isDark = theme === 'dark'
   const themeLabel = isDark ? 'Modo claro' : 'Modo oscuro'
@@ -29,7 +29,7 @@ export function Header() {
       <div className="head-actions">
         <span className="date">{todayLong()}</span>
         <span className="demo">
-          {demo ? 'Datos de demostración · almacenamiento local' : 'Versión de pruebas · datos en este navegador'}
+          {demo ? 'Datos de demostración · almacenamiento local' : 'Versión de pruebas · datos compartidos'}
         </span>
         <button
           type="button"
@@ -48,7 +48,7 @@ export function Header() {
           onClick={() => navigate('inbox')}
         >
           <Icon name="bell" />
-          {notificationCount(allData, user) > 0 && <span className="count-dot" />}
+          {notificationCount(allData, user, insights.notices) > 0 && <span className="count-dot" />}
         </button>
         <div className="avatar" title={`${user.name} · ${user.role}`}>
           {initials(user.name)}

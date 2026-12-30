@@ -2,7 +2,7 @@ import { stageRoles } from '../data/constants'
 import { ROLE } from '../data/users'
 import type { Database, Requirement, Sale, User } from '../types'
 import { canOpenView, canSeeSale, hasRole, isCoordinator } from './permissions'
-import { saleAlerts } from './saleAlerts'
+import type { SaleNotice } from './saleAlerts'
 import { isLate, isOpen, needsApproval } from './requirements'
 import { isActive, isOverdue, pendingAdjustments } from './sales'
 
@@ -25,12 +25,13 @@ export const userRequests = (db: Database, user: User) =>
 export const userSales = (db: Database, user: User): Sale[] =>
   db.sales.filter((s) => isActive(s) && canSeeSale(user, s) && hasRole(user, stageRoles[s.stage]))
 
-/** Avisos del usuario; coinciden con lo que muestra su bandeja de entrada. `db` debe tener todas las ventas. */
-export function notificationCount(db: Database, user: User): number {
+/** Avisos del usuario; coinciden con lo que muestra su bandeja de entrada. */
+export function notificationCount(db: Database, user: User, notices: SaleNotice[]): number {
   const requests = db.requests.filter((r) => concernsUser(user, r))
   const costs = canOpenView(user, 'catalogUpdates') ? db.alerts.filter((a) => !a.read).length : 0
   const finance = canOpenView(user, 'financialApprovals')
     ? db.sales.flatMap(pendingAdjustments).length + db.sales.filter(isOverdue).length
     : 0
-  return requests.filter(isLate).length + requests.filter(needsApproval).length + costs + finance + saleAlerts(db, user).length
+  const sales = notices.filter((n) => n.listed).length
+  return requests.filter(isLate).length + requests.filter(needsApproval).length + costs + finance + sales
 }

@@ -7,6 +7,7 @@ import { allUsers, audit, endUserSessions, isCoordinator, listUsers, requireAcco
 import { db } from '../lib/db.ts'
 import { handle, HttpError, json, readBody, text } from '../lib/http.ts'
 import { hashPassword } from '../lib/passwords.ts'
+import { lockWrites, renameOwner } from '../lib/shared.ts'
 
 const UNIQUE_VIOLATION = '23505'
 
@@ -50,17 +51,21 @@ export default handle(async (req) => {
   const sql = db()
   try {
     if (before)
-      await sql`
-        update users set
-          national_id = ${next.nationalId}, name = ${next.name}, email = ${next.email},
-          department = ${next.department}, role = ${next.role}, position = ${next.position},
-          active = ${next.active}, updated_at = now(),
-          password_hash = coalesce(${hash}, password_hash),
-          must_change_password = must_change_password or ${hash !== null},
-          failed_logins = case when ${hash !== null} then 0 else failed_logins end,
-          locked_until = case when ${hash !== null} then null else locked_until end
-        where id = ${next.id}
-      `
+      await sql.begin(async (tx) => {
+        await lockWrites(tx)
+        await tx`
+          update users set
+            national_id = ${next.nationalId}, name = ${next.name}, email = ${next.email},
+            department = ${next.department}, role = ${next.role}, position = ${next.position},
+            active = ${next.active}, updated_at = now(),
+            password_hash = coalesce(${hash}, password_hash),
+            must_change_password = must_change_password or ${hash !== null},
+            failed_logins = case when ${hash !== null} then 0 else failed_logins end,
+            locked_until = case when ${hash !== null} then null else locked_until end
+          where id = ${next.id}
+        `
+        if (before.name !== next.name) await renameOwner(tx, before.name, next.name, account.id)
+      })
     else
       await sql`
         insert into users

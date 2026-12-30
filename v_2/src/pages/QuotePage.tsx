@@ -13,14 +13,13 @@ import {
 } from "../components/ui";
 import { useErp } from "../context/ErpContext";
 import { usePriceList } from "../context/usePriceList";
-import { channels, SALE_STAGE } from "../data/constants";
+import { channels, UNASSIGNED_SUPPLIER } from "../data/constants";
 import {
   cleanTaxId,
   completeCustomers,
   prefillFrom,
 } from "../services/customers";
 import {
-  addQuoteVersion,
   emptyQuote,
   hasPendingCost,
   linesCost,
@@ -28,12 +27,11 @@ import {
   quoteTotals,
   reviseError,
 } from "../services/quotes";
-import { hasPriceListUrl, UNASSIGNED_SUPPLIER } from "../services/priceList";
-import { newSaleRecords } from "../services/sales";
-import { canSeeCosts, needOwnSale, seesOnlyOwnSales } from "../services/permissions";
+import { hasPriceListUrl } from "../services/priceList";
+import { canSeeCosts, seesOnlyOwnSales } from "../services/permissions";
 import { assignableReps } from "../services/users";
-import type { Sale, SaleLine } from "../types";
-import { dateTimeLabel, iso } from "../utils/dates";
+import type { SaleLine } from "../types";
+import { dateTimeLabel } from "../utils/dates";
 import { money, sum, uid } from "../utils/format";
 
 interface CellInputProps {
@@ -74,7 +72,7 @@ function CellInput({ label, value, min, step, onCommit }: CellInputProps) {
 }
 
 export function QuotePage() {
-  const { db, user, save, quote, setQuote, notify, navigate, openOverlay } = useErp();
+  const { db, user, run, quote, setQuote, notify, navigate, openOverlay } = useErp();
   const { taxId, customerId, channel, lines } = quote;
   // La ficha del cliente puede proponer a otro asesor: quien solo ve sus ventas cotiza a su nombre.
   const owner = seesOnlyOwnSales(user) ? user.name : quote.owner;
@@ -86,6 +84,9 @@ export function QuotePage() {
   // Se busca en la lista vigente: si la hoja cambia el precio, se usa el nuevo.
   const product = priceItems.find((p) => p.code === productCode);
   const [qty, setQty] = useState("1");
+  const [busy, setBusy] = useState(false);
+  // El mismo identificador en cada intento: si falla la conexión, la cotización no se guarda dos veces.
+  const [newId] = useState(() => uid("COT"));
 
   const customers = completeCustomers(db);
   const customer = customers.find((c) => c.id === customerId);
@@ -162,38 +163,42 @@ export function QuotePage() {
     setQty("1");
   };
 
-  const saveQuote = () => {
-    const problem =
+  const saveQuote = async () => {
+    const invalid =
       quoteError(customer, lines, totals) ||
       (revised ? reviseError(revised) : "");
-    if (!customer || problem) {
+    if (!customer || invalid) {
+      notify(invalid);
+      return;
+    }
+    const id = quote.reviseId || newId;
+    setBusy(true);
+    const problem = await run(
+      {
+        type: "sale-quote",
+        id,
+        rev: quote.reviseRev,
+        values: {
+          revise: quote.reviseId,
+          customerId: customer.id,
+          owner,
+          channel,
+          discount: quote.discount,
+          shipping: quote.shipping,
+          rate: quote.rate,
+        },
+        lines: lines.map(({ sku, name, price, qty }) => ({ sku, name, price, qty })),
+      },
+      "Cotización guardada.",
+    );
+    setBusy(false);
+    if (problem) {
       notify(problem);
       return;
     }
-    const sale: Sale = revised ?? {
-      id: uid("COT"),
-      client: customer.name,
-      channel,
-      owner,
-      stage: SALE_STAGE.quote,
-      amount: 0,
-      cost: 0,
-      lines: [],
-      paid: 0,
-      docs: [],
-      created: iso(),
-      log: [],
-      ...newSaleRecords(),
-    };
-    const saved = save(needOwnSale(owner), (draft) => {
-      if (!revised) draft.sales.unshift(sale);
-      const target = draft.sales.find((s) => s.id === sale.id);
-      if (target) addQuoteVersion(target, customer, { ...quote, owner });
-    }, "Cotización guardada.");
-    if (!saved) return;
     setQuote(emptyQuote());
     navigate("crm");
-    openOverlay({ type: "sale-detail", id: sale.id });
+    openOverlay({ type: "sale-detail", id });
   };
 
   return (
@@ -413,8 +418,8 @@ export function QuotePage() {
           Son datos de prueba, no un cálculo tributario validado.
         </p>
         <div className="actions gap">
-          <Button variant="primary" icon="file" onClick={saveQuote}>
-            Guardar cotización
+          <Button variant="primary" icon="file" disabled={busy} onClick={saveQuote}>
+            {busy ? "Guardando…" : "Guardar cotización"}
           </Button>
         </div>
       </Card>

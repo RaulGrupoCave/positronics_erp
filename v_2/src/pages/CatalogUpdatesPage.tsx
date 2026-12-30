@@ -3,8 +3,7 @@ import { CostAlertsTable } from '../components/shared/CostAlertsTable'
 import { ProviderRequestsTable } from '../components/shared/ProviderRequestsTable'
 import { Button, Card, DataTable, Flag, Icon, Metric, PageTitle, RowLine } from '../components/ui'
 import { useErp } from '../context/ErpContext'
-import { ROLE } from '../data/users'
-import { need } from '../services/permissions'
+import { useOperation } from '../context/useOperation'
 import { isStale, templateCsv } from '../services/catalog'
 import type { CostAlert } from '../types'
 import { dateLabel } from '../utils/dates'
@@ -14,17 +13,17 @@ const isRelevant = (a: CostAlert, threshold: number) =>
   a.old === 0 ? a.new > 0 : Math.abs(((a.new - a.old) / a.old) * 100) >= threshold
 
 export function CatalogUpdatesPage() {
-  const { db, save, openOverlay } = useErp()
+  const { db, notify, openOverlay } = useErp()
+  const { busy, submit } = useOperation(notify)
   const { products, settings } = db
   const stale = products.filter((p) => isStale(p, settings.days))
   const pending = db.alerts.filter((a) => !a.read)
   const openImport = () => openOverlay({ type: 'import' })
   const reviewAll = () =>
-    save(need(ROLE.purchases), (draft) => {
-      draft.alerts.forEach((a) => {
-        a.read = true
-      })
-    }, 'Alertas revisadas.')
+    submit(
+      { type: 'alert-read-all', id: 'alertas', values: {}, picked: pending.map((a) => a.id) },
+      'Alertas revisadas.',
+    )
 
   return (
     <>
@@ -116,7 +115,7 @@ export function CatalogUpdatesPage() {
         title="Alertas de cambios en costos"
         className="gap"
         action={
-          <Button variant="small" onClick={reviewAll}>
+          <Button variant="small" disabled={busy} onClick={reviewAll}>
             Marcar revisadas
           </Button>
         }
@@ -126,8 +125,8 @@ export function CatalogUpdatesPage() {
       <Card title="Historial de importaciones" className="gap">
         <DataTable
           heads={['Fecha', 'Archivo / origen', 'Actualizados', 'Nuevos', 'Cambios de costo']}
-          rows={db.batches.map((b, i) => ({
-            key: i,
+          rows={db.batches.map((b) => ({
+            key: b.id,
             cells: [dateLabel(b.date), b.source, b.updated, b.added, b.changes],
           }))}
         />

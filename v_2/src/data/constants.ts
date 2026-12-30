@@ -63,6 +63,8 @@ export const agreementTypes = ['Compra institucional', 'Beneficio colaboradores'
 export const agreementStatuses = ['Borrador', AGREEMENT_ACTIVE, 'Suspendido']
 
 export const UNASSIGNED = 'Sin asignar'
+/** Proveedor de los productos de la hoja de precios, que no lo indica. */
+export const UNASSIGNED_SUPPLIER = 'Por asignar'
 
 interface SaleStage {
   name: string
@@ -116,6 +118,10 @@ export const QUOTE_WARNING_DAYS = 3
 /** Actividades que completan la prospección. */
 export const VISIT_ACTIVITIES = ['Visita', 'Reunión']
 export const activityTypes = ['Comentario', 'Llamada', ...VISIT_ACTIVITIES, 'Seguimiento', 'Posventa']
+
+export const reqPriorities = ['Normal', 'Alta', 'Crítica']
+export const postNetworks = ['Instagram', 'Facebook', 'TikTok', 'Meta Ads', 'Google Ads', 'Otros']
+export const campaignPlatforms = ['Meta Ads', 'Google Ads', 'TikTok Ads', 'Otros']
 
 export const reqStages = [
   'Solicitud',

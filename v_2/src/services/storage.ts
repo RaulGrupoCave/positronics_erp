@@ -3,10 +3,10 @@ import { createSeed } from '../data/seed'
 import type { CrmViewMode, Database, PriceList, StoredDatabase, Theme } from '../types'
 import { completeDatabase } from './migration'
 
+/** Datos de la demostración. Con cuentas reales, los datos están en el servidor y nunca en el navegador. */
 export const DB_KEY = 'posi-erp-v1-2026'
-/** Datos de quien entra con su cuenta. Van aparte de los de demostración para no mezclarlos nunca. */
-const REAL_DB_KEY = 'posi-erp-real-v1'
-export const dbKey = (real: boolean) => (real ? REAL_DB_KEY : DB_KEY)
+/** Datos que las cuentas reales guardaban en el navegador antes de existir el servidor. */
+const OLD_REAL_KEY = 'posi-erp-real-v1'
 const PRICE_LIST_KEY = 'posi-erp-price-list-v1'
 const THEME_KEY = 'posi-erp-theme-v1'
 const GROUPS_KEY = 'posi-erp-nav-v3'
@@ -30,6 +30,14 @@ function write(key: string, value: string): boolean {
   }
 }
 
+function remove(key: string) {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    // Sin acceso al almacenamiento no hay nada que quitar.
+  }
+}
+
 function parse<T>(raw: string | null): T | null {
   if (!raw) return null
   try {
@@ -44,33 +52,18 @@ export function parseDatabase(raw: string | null): Database | null {
   return stored && completeDatabase(stored)
 }
 
-/** Base sin registros de ejemplo: solo conserva los parámetros iniciales. */
-const createEmpty = (): StoredDatabase => ({
-  ...createSeed(),
-  products: [],
-  suppliers: [],
-  requests: [],
-  sales: [],
-  posts: [],
-  campaigns: [],
-  alerts: [],
-  batches: [],
-  providerRequests: [],
-  customers: [],
-  agreements: [],
-  users: [],
-})
+export const createDatabase = (): Database => completeDatabase(createSeed())
+export const loadDatabase = (): Database => parseDatabase(read(DB_KEY)) ?? createDatabase()
+export const saveDatabase = (db: Database) => write(DB_KEY, JSON.stringify(db))
 
-/** Con cuentas reales (`real`) se empieza en limpio; en la demostración, con los datos de ejemplo. */
-export const createDatabase = (real = false): Database => completeDatabase(real ? createEmpty() : createSeed())
-export const loadDatabase = (real = false): Database => parseDatabase(read(dbKey(real))) ?? createDatabase(real)
-/** Los usuarios reales viven en el servidor: no se copian al navegador. */
-export const saveDatabase = (db: Database, real = false) =>
-  write(dbKey(real), JSON.stringify(real ? { ...db, users: [] } : db))
+/** Copia que dejó en este equipo una versión anterior; nula si no hay ninguna. */
+export const loadOldData = () => read(OLD_REAL_KEY)
+export const deleteOldData = () => remove(OLD_REAL_KEY)
 
-/** Última lista de precios leída de la hoja; se usa mientras llega la nueva o si falla la conexión. */
+/** Última lista de precios leída de la hoja; solo se guarda en la demostración. */
 export const loadPriceList = () => parse<PriceList>(read(PRICE_LIST_KEY))
 export const savePriceList = (list: PriceList) => write(PRICE_LIST_KEY, JSON.stringify(list))
+export const deletePriceList = () => remove(PRICE_LIST_KEY)
 
 export const loadTheme = (): Theme => (read(THEME_KEY) === 'dark' ? 'dark' : 'light')
 export const saveTheme = (theme: Theme) => write(THEME_KEY, theme)

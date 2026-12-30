@@ -1,17 +1,18 @@
 import type { SubmitEvent } from 'react'
 import { Button, DataTable, KeyValue, Panel, PanelSection, SelectField, TextAreaField } from '../components/ui'
 import { useErp } from '../context/ErpContext'
+import { useOperation } from '../context/useOperation'
 import { ROLE } from '../data/users'
 import { needSale } from '../services/permissions'
-import { decideQuote, decisionError, quoteDecisions } from '../services/quotes'
-import { autoAdvance } from '../services/stages'
+import { decisionError, quoteDecisions } from '../services/quotes'
 import { dateLabel } from '../utils/dates'
 import { money, num } from '../utils/format'
 import { formValues } from '../utils/forms'
 
 /** Última versión tal como la vería el cliente: sin costos, proveedores ni márgenes. */
 export function QuotePreviewPanel({ id }: { id: string }) {
-  const { db, can, save, notify, openOverlay, printDocument } = useErp()
+  const { db, can, openOverlay, printDocument } = useErp()
+  const { error, busy, submit } = useOperation()
   const sale = db.sales.find((s) => s.id === id)
   const version = sale?.versions.at(-1)
   if (!sale || !version) return null
@@ -19,22 +20,12 @@ export function QuotePreviewPanel({ id }: { id: string }) {
   const blocked = decisionError(sale)
   const doc = sale.docs.find((d) => d.version === version.number)
 
-  const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const values = formValues(e.currentTarget)
-    const evidence = values.evidence.trim()
-    const problem = decisionError(sale) || (evidence ? '' : 'Registra la evidencia de la respuesta del cliente.')
-    if (problem) {
-      notify(problem)
-      return
-    }
-    save(needSale(id, ROLE.sales), (draft) => {
-      const target = draft.sales.find((s) => s.id === id)
-      if (!target) return
-      decideQuote(target, values.decision, evidence)
-      autoAdvance(draft, target)
-    }, 'Respuesta de prueba registrada.')
-    openOverlay({ type: 'sale-detail', id })
+    // La respuesta corresponde a la versión que se está viendo.
+    const values = { ...formValues(e.currentTarget), version: String(version.number) }
+    if (await submit({ type: 'sale-decision', id, values }, 'Respuesta de prueba registrada.'))
+      openOverlay({ type: 'sale-detail', id })
   }
 
   return (
@@ -43,7 +34,7 @@ export function QuotePreviewPanel({ id }: { id: string }) {
       subtitle={`${sale.id} · Versión ${version.number} · Vista local de demostración`}
     >
       <p className="callout neutral">
-        Vista previa en este navegador. No se comparte ningún enlace ni se muestran costos internos.
+        Vista previa interna. No se comparte ningún enlace ni se muestran costos internos.
       </p>
       <div className="detail-grid gap">
         <KeyValue label="Cliente" value={customer.name} />
@@ -88,8 +79,13 @@ export function QuotePreviewPanel({ id }: { id: string }) {
               <SelectField label="Respuesta registrada (demo)" name="decision" options={quoteDecisions} />
               <TextAreaField label="Identidad / evidencia de aceptación o comentario *" name="evidence" required />
             </div>
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
             <div className="actions gap">
-              <Button variant="primary" type="submit">
+              <Button variant="primary" type="submit" disabled={busy}>
                 Registrar respuesta de prueba
               </Button>
             </div>

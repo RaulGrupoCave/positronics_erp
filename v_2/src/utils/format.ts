@@ -32,5 +32,9 @@ export const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valu
 export const matches = (search: string, ...values: string[]) =>
   !search || values.join(' ').toLowerCase().includes(search.toLowerCase())
 
-export const uid = (prefix: string) =>
-  `${prefix}-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`
+export const uidSeed = () =>
+  `${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`
+export const uid = (prefix: string, seed = uidSeed()) => `${prefix}-${seed}`
+/** Identificador más largo, para crear muchos registros en el mismo instante sin que se repitan. */
+export const bulkUid = (prefix: string) =>
+  `${uid(prefix)}-${Math.random().toString(36).slice(2, 12).toUpperCase().padEnd(10, '0')}`

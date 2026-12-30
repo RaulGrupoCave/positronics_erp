@@ -11,6 +11,7 @@ export const quoteDecisions = [QUOTE_ACCEPTED, 'Solicitar cambios']
 /** Borrador vacío del cotizador; el asesor y el canal elegidos se conservan. */
 export const emptyQuote = (): Omit<QuoteDraft, 'owner' | 'channel'> => ({
   reviseId: '',
+  reviseRev: undefined,
   taxId: '',
   customerId: '',
   lines: [],
@@ -58,6 +59,7 @@ export function reviseError(sale: Sale): string {
 /** Carga en el cotizador los datos vigentes de una operación existente. */
 export const quoteFromSale = (sale: Sale, customer: Customer): QuoteDraft => ({
   reviseId: sale.id,
+  reviseRev: sale.rev,
   taxId: customer.taxId,
   customerId: customer.id,
   owner: sale.owner,

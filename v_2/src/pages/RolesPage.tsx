@@ -76,9 +76,7 @@ export function RolesPage() {
           </p>
         ) : (
           <p className="callout neutral">
-            El servidor ya comprueba quién entra y quién puede administrar las cuentas. El resto de los permisos ordena
-            lo que cada rol ve y hace en pantalla, pero todavía no protege las ventas ni los clientes: esos datos siguen
-            en el navegador de cada persona.
+            El servidor comprueba quién entra, quién administra las cuentas y qué puede ver y hacer cada rol.
           </p>
         )}
         <div className="gap">

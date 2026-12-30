@@ -9,9 +9,6 @@ export const hasPriceListUrl = !!PRICE_LIST_URL
 const TIMEOUT_MS = 30000
 const HEADERS = ['codigo', 'producto', 'precio contado']
 
-/** Proveedor de los productos de la hoja, que no lo indica. */
-export const UNASSIGNED_SUPPLIER = 'Por asignar'
-
 const cell = (row: unknown[], index: number) => String(row[index] ?? '').trim()
 
 /** Convierte las filas de la hoja en productos. Falla si las columnas no son las esperadas. */

@@ -7,20 +7,19 @@ import { useErp } from '../context/ErpContext'
 import { isDueSoon, isLate, needsApproval } from '../services/requirements'
 import { ROLE } from '../data/users'
 import { hasRole } from '../services/permissions'
-import { saleAlerts } from '../services/saleAlerts'
 import { isOverdue, pendingAdjustments } from '../services/sales'
 import { concernsUser } from '../services/workload'
 import { dateLabel } from '../utils/dates'
 
 export function InboxPage() {
-  const { db, allData, user, canView } = useErp()
+  const { db, user, canView } = useErp()
   const worksOnSales = hasRole(user, ROLE.sales, ROLE.purchases, ROLE.warehouse, ROLE.finance)
   return (
     <>
       <PageTitle title="Bandeja de entrada" subtitle="Alertas, vencimientos y aprobaciones del ERP" />
       {worksOnSales && (
         <Card title="Avisos de ventas">
-          <SaleAlertsTable alerts={saleAlerts(allData, user)} />
+          <SaleAlertsTable />
         </Card>
       )}
       {canView('financialApprovals') && (
